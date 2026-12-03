@@ -406,5 +406,61 @@
   "body": "هيئة الدواء المصرية (نوفمبر 2026) سحبت التشغيلة 2500865 من أمبولات Epikavit 10mg/ml (فيتامين ك) لعدم المطابقة في التحاليل. راجع رفّك وثلاجتك، ولو عندك التشغيلة دي وقّف صرفها. الشكاوى على 15301.",
   "source": "هيئة الدواء المصرية — سحب تشغيلة (عبر اليوم السابع)",
   "url": "https://www.youm7.com/story/2026/11/22/%D9%87%D9%8A%D8%A6%D8%A9-%D8%A7%D9%84%D8%AF%D9%88%D8%A7%D8%A1-%D8%AA%D8%AD%D8%B0%D8%B1-%D9%85%D9%86-4-%D9%85%D8%B3%D8%AA%D8%AD%D8%B6%D8%B1%D8%A7%D8%AA-%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9-%D9%85%D8%BA%D8%B4%D9%88%D8%B4%D8%A9-%D9%88%D8%BA%D9%8A%D8%B1-%D9%85%D8%B7%D8%A7%D8%A8%D9%82%D8%A9/7628111"
+ },
+ {
+  "date": "2027-01-02",
+  "category": "counselling",
+  "title": "🟤 النيتروفيورانتوين بيغمّق لون البول: طبيعي",
+  "body": "النيتروفيورانتوين ممكن يخلي البول أصفر غامق أو بني، وده طبيعي ومش سبب إنه يوقف الدوا، واللون بيرجع بعد ما يخلص الكورس. ولو بيعمل له غثيان، ياخده مع الأكل أو بعده ويبعد عن الأكل الدسم والحراق.",
+  "source": "NHS — Nitrofurantoin",
+  "url": "https://www.nhs.uk/medicines/nitrofurantoin/side-effects-of-nitrofurantoin/"
+ },
+ {
+  "date": "2027-01-03",
+  "category": "safety",
+  "title": "💊 MHRA: مونجارو وحبوب منع الحمل",
+  "body": "MHRA (تحديث نوفمبر 2026) بتقول إن التيرزيباتيد (مونجارو) ممكن يقلل فعالية حبوب منع الحمل عند اللي عندهم وزن زايد. التوصية: وسيلة إضافية غير الحبوب (زي الواقي) 4 أسابيع بعد البداية و4 أسابيع بعد أي زيادة في الجرعة. والـ GLP-1 عمومًا مش للحامل أو اللي بتخطط للحمل، فتراجع الطبيب.",
+  "source": "MHRA — GLP-1 medicines: what you need to know",
+  "url": "https://www.gov.uk/government/publications/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know"
+ },
+ {
+  "date": "2027-01-04",
+  "category": "interaction",
+  "title": "🩸 السيرترالين + أسبرين أو مسكنات أو وارفارين = نزيف",
+  "body": "السيرترالين مع الأسبرين أو الإيبوبروفين أو مضادات التجلط زي الوارفارين والأبيكسابان ممكن يزود خطر النزيف. اسأل المريض عن أدويته قبل ما تصرف مسكن، ونبّهه ما ياخدش عشبة سانت جون (St John's wort) مع السيرترالين. ولو محتاج مسكن بانتظام يراجع الطبيب.",
+  "source": "NHS — Sertraline",
+  "url": "https://www.nhs.uk/medicines/sertraline/taking-sertraline-with-other-medicines-and-herbal-supplements"
+ },
+ {
+  "date": "2027-01-05",
+  "category": "dosing",
+  "title": "🤧 السيتريزين: 10 مجم مرة واحدة في اليوم",
+  "body": "الجرعة المعتادة للكبار والأطفال من 12 سنة: 10 مجم مرة في اليوم، مع أو من غير أكل. مرضى الكلى غالبًا جرعتهم أقل، فيسألوا الطبيب. ورغم إنه \"مش بينعّس\" ممكن يعمل نعاس، فلو حصل ما يسوقش ويبعد عن الكحول.",
+  "source": "NHS — Cetirizine",
+  "url": "https://www.nhs.uk/medicines/cetirizine/how-and-when-to-take-cetirizine/"
+ },
+ {
+  "date": "2027-01-06",
+  "category": "counselling",
+  "title": "👁️ قطرة اللاتانوبروست: بالليل وبعيد عن العدسات",
+  "body": "اللاتانوبروست غالبًا نقطة مرة في اليوم بالليل. لابس العدسات يقلعها قبل القطرة ويستنى 15 دقيقة قبل ما يلبسها تاني. ولو بيستخدم قطرة تانية يسيب 5 دقايق بين القطرتين.",
+  "source": "NHS — Latanoprost",
+  "url": "https://www.nhs.uk/medicines/latanoprost/how-and-when-to-use-latanoprost"
+ },
+ {
+  "date": "2027-01-07",
+  "category": "news",
+  "title": "📣 MHRA: الشك كفاية عشان تبلّغ عن عرض جانبي",
+  "body": "في حملة #MedSafetyWeek (نوفمبر 2026) MHRA أكدت إن مجرد الشك كفاية عشان تبلّغ عن عرض جانبي، وكمان عن أي دوا شكله معيب أو مغشوش. عندنا في مصر بلّغ هيئة الدواء المصرية (الخط الساخن 15301)، وشجّع المرضى يقولوا لك على أي عرض غريب.",
+  "source": "MHRA — Drug Safety Update (#MedSafetyWeek 2026)",
+  "url": "https://www.gov.uk/drug-safety-update/number-medsafetyweek-2-to-8-november-2026-dont-ignore-suspected-side-effects-report-them-updates-to-the-yellow-card-website-and-app"
+ },
+ {
+  "date": "2027-01-08",
+  "category": "safety",
+  "title": "🛑 حقن التخسيس: من صيدلية وبروشتة بس",
+  "body": "MHRA بتحذر من شراء أدوية GLP-1 (زي سيماجلوتايد وتيرزيباتيد) من مراكز التجميل أو السوشيال ميديا أو من غير استشارة طبية. الطريقة الوحيدة لضمان إن الحقنة أصلية: صيدلية مرخصة وروشتة. ولو المريض شك في العبوة أو حصل له عرض جانبي يراجع الطبيب ويبلّغ.",
+  "source": "MHRA — GLP-1 medicines: what you need to know",
+  "url": "https://www.gov.uk/government/publications/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know"
  }
 ]
