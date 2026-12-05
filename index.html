@@ -5413,6 +5413,35 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
 .hub-job-go{flex:0 0 auto}
 .chat-chip{background:var(--sea);color:#fff;border-color:var(--sea)}
 .job-footer>.chat-chip + .share-chip{margin-inline-start:0}
+/* Report & Block */
+.rb-chip{padding:8px 10px}
+.job-footer>.rb-chip{margin-inline-start:0}
+.pc-foot .rb-chip{margin-inline-start:6px}
+.rb-head{margin-inline-start:6px}
+.rb-link{display:block;margin:10px auto 0;background:none;border:0;color:#8a5a00;font:800 12.5px var(--sans-ar);cursor:pointer;text-decoration:underline}
+.rb-links{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
+.rb-overlay{position:fixed;inset:0;background:rgba(10,25,35,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+@media(min-width:640px){.rb-overlay{align-items:center}}
+.rb-box{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:18px;direction:rtl;font-family:var(--sans-ar);max-height:90vh;overflow:auto}
+.rb-title{font-weight:900;font-size:16px;margin-bottom:4px;color:var(--sea-deep)}
+.rb-sub{font-size:12.5px;color:#5b6b75;margin:4px 0 10px;line-height:1.6}
+.rb-reasons{display:grid;gap:6px;margin-bottom:10px}
+.rb-r{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;cursor:pointer}
+.rb-box textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 13.5px var(--sans-ar);resize:vertical}
+.rb-actions{display:flex;gap:8px;margin-top:10px}
+.rb-send{flex:1;background:#c0392b;color:#fff;border:0;border-radius:12px;padding:11px;font:900 14px var(--sans-ar);cursor:pointer}
+.rb-send:disabled{opacity:.6}
+.rb-cancel{background:#eef2f4;border:0;border-radius:12px;padding:11px 16px;font:800 14px var(--sans-ar);cursor:pointer}
+.rb-block{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;text-align:center}
+.rb-blockbtn{width:100%;background:#fff;border:1.5px solid #c0392b;color:#c0392b;border-radius:12px;padding:10px;font:900 14px var(--sans-ar);cursor:pointer}
+.rb-blockbtn.is-on{border-color:#1e8e5a;color:#1e8e5a}
+.rb-row{display:flex;align-items:center;gap:10px}
+.rb-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.rb-card-top{font-size:14px}
+.rb-st{float:left;font-size:12px}
+.rb-card-body{font-size:13px;color:#384850;margin-top:6px;white-space:pre-wrap}
+.rb-card-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#6b7a83}
+
 .job-footer>.chat-chip{margin-inline-start:auto}
 html.in-app .install-header-btn,html.in-app .install-only{display:none !important}
 @media (display-mode: standalone){.install-header-btn,.install-only{display:none !important}}
@@ -6885,7 +6914,24 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
         <h2>💬 رسايلي</h2>
         <button type="button" class="chat-admin-toggle" id="chatAdminToggle" onclick="chatToggleAdmin()" hidden>🛡️ كل المحادثات (أدمن)</button>
       </div>
+      <div class="rb-links">
+        <button type="button" class="chat-admin-toggle" onclick="go('blocked')">🚫 المحظورين</button>
+        <button type="button" class="chat-admin-toggle" onclick="go('reports')" id="rbReportsBtn">🚩 بلاغاتي</button>
+      </div>
       <div class="chat-list" id="chatInboxList"></div>
+    </div>
+  </section>
+  <section class="view" id="view-blocked" data-view="blocked" hidden>
+    <div class="chat-wrap">
+      <div class="chat-top"><h2>🚫 الأعضاء المحظورين</h2></div>
+      <p class="rb-sub">العضو المحظور مش بيقدر يراسلك، ومش هتشوف وظايفه أو إعلاناته أو بروفايله.</p>
+      <div class="chat-list" id="blockedList"></div>
+    </div>
+  </section>
+  <section class="view" id="view-reports" data-view="reports" hidden>
+    <div class="chat-wrap">
+      <div class="chat-top"><h2 id="reportsTitle">🚩 البلاغات</h2></div>
+      <div class="chat-list" id="reportsList"></div>
     </div>
   </section>
   <section class="view" id="view-chat" data-view="chat" hidden>
@@ -6894,6 +6940,10 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
         <div class="chat-head" id="chatThreadHead"></div>
         <div class="chat-msgs" id="chatThreadList"></div>
         <div class="chat-note" id="chatAdminNote" hidden>🛡️ عرض أدمن — قراءة بس</div>
+        <div class="chat-gate" id="chatBlockNote" hidden>
+          🚫 انت حاظر العضو ده — مش هتوصلك رسايل منه ومش هتقدر تبعتله.<br>
+          <button type="button" class="chat-start-btn sm" onclick="toggleBlock(state.chat.other,false)">إلغاء الحظر</button>
+        </div>
         <div class="chat-gate" id="chatGateNote" hidden>
           🔒 بدء محادثة جديدة متاح للحسابات الموثّقة ✅ بس.<br>
           <button type="button" class="chat-start-btn sm" onclick="openContactGate('verify')">وثّق حسابي</button>
@@ -8457,6 +8507,8 @@ function go(view, param){
   if (view === 'medicine-swaps') { loadMedicineSwaps(); }
   if (view === 'relief') { loadRelief(); }
   if (view === 'chats') { chatLoadInbox(); }
+  if (view === 'blocked') { loadBlockedList(); }
+  if (view === 'reports') { loadReports(); }
   if (view === 'chat' && param) { chatOpenThread(param); }
   if (view === 'medicine-swap' && param) { loadMedicineSwapDetail(param); }
   if (view === 'post-medicine-swap') { /* startNewMedicineSwap already set state */ }
@@ -9233,8 +9285,9 @@ async function loadJobs(){
 
 function getVisibleJobs(){
   const q = (state.filters.q || '').trim().toLowerCase();
-  if (!q) return state.jobs;
-  return state.jobs.filter(j => {
+  const base = state.jobs.filter(j => !isBlockedUser(j.pharmacies?.user_id));
+  if (!q) return base;
+  return base.filter(j => {
     const haystack = [j.title, j.description, j.requirements, j.city, gov(j.governorate), j.pharmacies?.name].filter(Boolean).join(' ').toLowerCase();
     return haystack.includes(q);
   });
@@ -9282,6 +9335,7 @@ function jobCardHTML(j){
       ${waButtonHTML(j.pharmacies?.whatsapp, L('contact_pharmacy_prefill').replace('{title}', j.title), 'job', j.id)}
       ${chatChipHTML(j.pharmacies?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
+      ${reportChipHTML('job', j.id, j.pharmacies?.user_id, j.title)}
     </div>
   </div>`;
 }
@@ -9351,8 +9405,9 @@ async function loadPharmacySales(){
 
 function getVisibleSales(){
   const q = (state.salesFilters.q || '').trim().toLowerCase();
-  if (!q) return state.sales;
-  return state.sales.filter(sale => {
+  const base = state.sales.filter(sale => !isBlockedUser(sale.seller_user_id || sale.pharmacies?.user_id));
+  if (!q) return base;
+  return base.filter(sale => {
     const haystack = [sale.title, sale.description, sale.city, sale.address, gov(sale.governorate), sale.pharmacies?.name].filter(Boolean).join(' ').toLowerCase();
     return haystack.includes(q);
   });
@@ -9395,6 +9450,7 @@ function saleCardHTML(sale){
       ${waButtonHTML(sale.whatsapp || sale.pharmacies?.whatsapp, L('sale_contact_prefill').replace('{title}', sale.title), 'pharmacy-sale', sale.id)}
       ${chatChipHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
+      ${reportChipHTML('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id, sale.title)}
     </div>
   </div>`;
 }
@@ -9454,6 +9510,7 @@ function renderSaleDetail(sale){
       <div class="contact-box-text">${escapeHTML(sale.pharmacies?.name || sale.title)}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
+      ${reportLinkHTML('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id, sale.title)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row"><button type="button" class="share-big" onclick="sharePost('sale','${sale.id}')">📤 مشاركة الإعلان</button></div>
@@ -10033,6 +10090,7 @@ function renderJobDetail(j){
       <div class="contact-box-text">${escapeHTML(p?.name || '')}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(p?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
+      ${reportLinkHTML('job', j.id, p?.user_id, j.title)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row">
@@ -10096,8 +10154,9 @@ async function loadPharmacists(){
 
 function getVisiblePharmacists(){
   const q = (state.filtersP.q || '').trim().toLowerCase();
-  if (!q) return state.pharmacists;
-  return state.pharmacists.filter(p => {
+  const base = state.pharmacists.filter(p => !isBlockedUser(p.user_id));
+  if (!q) return base;
+  return base.filter(p => {
     const haystack = [p.full_name, p.city, gov(p.governorate), p.bio, p.license_number].filter(Boolean).join(' ').toLowerCase();
     return haystack.includes(q);
   });
@@ -10144,6 +10203,7 @@ function pharmacistCardHTML(p){
     <div class="pc-foot" onclick="event.stopPropagation()">
       ${waButtonHTML(p.whatsapp, L('contact_pharmacist_prefill'), 'pharmacist', p.id)}
       ${p.user_id ? `<button type="button" class="pc-more pc-chat" data-u="${escapeAttr(p.user_id)}" onclick="openChatWith(this.dataset.u,'',event)">💬 شات</button>` : `<button type="button" class="pc-more" onclick="go('pharmacist','${p.id}')">البروفايل ←</button>`}
+      ${reportChipHTML('pharmacist', p.id, p.user_id, p.full_name)}
     </div>
   </div>`;
 }
@@ -10369,6 +10429,7 @@ function renderPharmacistDetail(p){
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(p.user_id, '')}
+      ${reportLinkHTML('pharmacist', p.id, p.user_id, p.full_name)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
   </div>`;
@@ -11374,7 +11435,7 @@ async function init(){
     const { data } = await sb.auth.getSession();
     if (data?.session){
       state.user = data.session.user;
-      await loadProfile();
+      await Promise.all([loadProfile(), loadBlocks()]);
     }
   } catch(err){
     console.warn('startup session load failed (session preserved):', err);
@@ -11402,8 +11463,10 @@ async function init(){
       state.user = null;
       state.profile = null;
       state.savedJobIds = new Set();
+      state.blocked = new Set();
       renderAuthArea();
     }
+    if (event === 'SIGNED_IN' && session?.user){ state.user = session.user; loadBlocks(); }
   });
 
   const initialHash = window.location.hash || '';
@@ -11772,7 +11835,7 @@ async function chatLoadInbox(){
     }
     const { data, error } = await sb.rpc('chat_inbox');
     if (error) throw error;
-    const rows = data || [];
+    const rows = (data || []).filter(r => !isBlockedUser(r.other_id));
     if (!rows.length){
       box.innerHTML = `<div class="chat-empty">
         <div style="font-size:42px">💬</div>
@@ -11811,6 +11874,7 @@ async function chatOpenThread(param){
   form.hidden = admin;
   $('chatAdminNote').hidden = !admin;
   $('chatGateNote').hidden = true;
+  $('chatBlockNote').hidden = true;
   try {
     const [ca, cb] = await Promise.all([
       admin ? sb.rpc('chat_member_card', { p_uid: a }) : Promise.resolve({ data: null }),
@@ -11820,7 +11884,7 @@ async function chatOpenThread(param){
     const profileBtn = (!admin && cb.data?.profile_id && cb.data?.role === 'pharmacist')
       ? `<button type="button" class="chat-head-link" onclick="go('pharmacist','${cb.data.profile_id}')">البروفايل</button>` : '';
     head.innerHTML = `<button type="button" class="chat-back" onclick="goChats()" aria-label="رجوع">→</button>
-      ${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}</div>${profileBtn}`;
+      ${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}</div>${profileBtn}${admin ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
     await chatFetchMsgs(a, b, admin);
     if (!admin){
       const hasOld = state.chat.msgs.length > 0;
@@ -11832,7 +11896,9 @@ async function chatOpenThread(param){
       const gateEl = $('chatGateNote');
       let canSend = true;
       try { const { data } = await sb.rpc('chat_can_send', { p_to: b }); canSend = data !== false; } catch(_){}
-      gateEl.hidden = canSend;
+      const iBlocked = isBlockedUser(b);
+      $('chatBlockNote').hidden = !iBlocked;
+      gateEl.hidden = canSend || iBlocked;
       form.hidden = !canSend;
       if (canSend) setTimeout(() => $('chatInput')?.focus(), 150);
     }
@@ -11927,12 +11993,163 @@ function chatChipHTML(userId, context){
 }
 // =================== end chat ===================
 
+// =================== Report & Block (إبلاغ وحظر) ===================
+state.blocked = new Set();
+async function loadBlocks(){
+  const next = new Set();
+  if (state.user){
+    try { const { data } = await sb.from('user_blocks').select('blocked_id'); (data || []).forEach(r => next.add(r.blocked_id)); } catch(_){}
+  }
+  state.blocked = next;
+}
+function isBlockedUser(uid){ return !!uid && !!state.blocked && state.blocked.has(uid); }
+function reportChipHTML(type, id, ownerId, label, cls){
+  if (ownerId && state.user && state.user.id === ownerId) return '';
+  return `<button type="button" class="${cls || 'share-chip rb-chip'}" data-t="${type}" data-i="${escapeAttr(String(id || ''))}" data-u="${escapeAttr(ownerId || '')}" data-l="${escapeAttr(label || '')}" onclick="event.stopPropagation();openReportSheet(this.dataset)" aria-label="إبلاغ أو حظر" title="إبلاغ أو حظر">🚩</button>`;
+}
+function reportLinkHTML(type, id, ownerId, label){
+  if (ownerId && state.user && state.user.id === ownerId) return '';
+  return `<button type="button" class="rb-link" data-t="${type}" data-i="${escapeAttr(String(id || ''))}" data-u="${escapeAttr(ownerId || '')}" data-l="${escapeAttr(label || '')}" onclick="openReportSheet(this.dataset)">🚩 إبلاغ عن مخالفة / حظر</button>`;
+}
+const RB_REASONS = [
+  ['spam', 'سبام / إعلان مكرر'],
+  ['fake', 'بيانات مزيفة أو احتيال'],
+  ['abuse', 'إساءة أو تحرش'],
+  ['inappropriate', 'محتوى غير لائق'],
+  ['illegal', 'مخالف للقانون (زي بيع أدوية)'],
+  ['other', 'سبب آخر']
+];
+const RB_TYPES = { job:'وظيفة', sale:'إعلان صيدلية', pharmacist:'بروفايل صيدلي', chat:'محادثة', user:'عضو' };
+function rbClose(){ document.getElementById('rbSheet')?.remove(); }
+function openReportSheet(d){
+  if (!state.user){ toast('سجّل دخول الأول عشان تقدر تبلّغ أو تحظر', 'error'); go('login'); return; }
+  rbClose();
+  const t = d.t, id = d.i || '', uid = d.u || '';
+  const blocked = isBlockedUser(uid);
+  const el = document.createElement('div');
+  el.id = 'rbSheet'; el.className = 'rb-overlay';
+  el.innerHTML = `<div class="rb-box" role="dialog" aria-modal="true" aria-label="إبلاغ أو حظر">
+    <div class="rb-title">🚩 إبلاغ عن ${RB_TYPES[t] || 'محتوى'}${d.l ? ' — ' + escapeHTML(String(d.l).slice(0, 60)) : ''}</div>
+    <div class="rb-sub">البلاغ بيوصل لإدارة CareerK وبنراجعه في أسرع وقت. اسمك مش بيظهر للطرف التاني.</div>
+    <div class="rb-reasons">${RB_REASONS.map(([k, v], i) => `<label class="rb-r"><input type="radio" name="rbReason" value="${k}" ${i === 0 ? 'checked' : ''}> ${v}</label>`).join('')}</div>
+    <textarea id="rbDetails" maxlength="1000" rows="3" placeholder="تفاصيل تساعدنا (اختياري)"></textarea>
+    <div class="rb-actions">
+      <button type="button" class="rb-send" id="rbSend">إرسال البلاغ</button>
+      <button type="button" class="rb-cancel" id="rbCancel">إلغاء</button>
+    </div>
+    ${uid ? `<div class="rb-block">
+      <button type="button" class="rb-blockbtn ${blocked ? 'is-on' : ''}" id="rbBlock">${blocked ? '✅ إلغاء حظر العضو' : '🚫 حظر العضو ده'}</button>
+      <div class="rb-sub">${blocked ? 'هيرجع يقدر يراسلك وهتشوف إعلاناته تاني.' : 'مش هيقدر يراسلك، ومش هتشوف وظايفه أو إعلاناته أو بروفايله.'}</div>
+    </div>` : ''}
+  </div>`;
+  el.addEventListener('click', e => { if (e.target === el) rbClose(); });
+  document.body.appendChild(el);
+  el.querySelector('#rbCancel').onclick = rbClose;
+  el.querySelector('#rbSend').onclick = () => submitReport(t, id, uid);
+  if (uid) el.querySelector('#rbBlock').onclick = () => toggleBlock(uid, !blocked);
+}
+async function submitReport(t, id, uid){
+  const btn = document.getElementById('rbSend');
+  if (btn){ btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+  const reason = document.querySelector('input[name="rbReason"]:checked')?.value || 'other';
+  const details = (document.getElementById('rbDetails')?.value || '').trim().slice(0, 1000) || null;
+  const { error } = await sb.from('content_reports').insert({ target_type: t, target_id: id || null, target_user_id: uid || null, reason, details });
+  if (error){
+    console.warn('[report]', error);
+    toast('مقدرناش نبعت البلاغ دلوقتي، جرّب تاني بعد شوية', 'error');
+    if (btn){ btn.disabled = false; btn.textContent = 'إرسال البلاغ'; }
+    return;
+  }
+  rbClose();
+  toast('✅ وصلنا البلاغ، شكراً ليك — هنراجعه في أسرع وقت');
+}
+async function toggleBlock(uid, block){
+  if (!state.user){ go('login'); return; }
+  if (!uid || uid === state.user.id) return;
+  const { error } = block
+    ? await sb.from('user_blocks').insert({ blocked_id: uid })
+    : await sb.from('user_blocks').delete().eq('blocker_id', state.user.id).eq('blocked_id', uid);
+  if (error && !(block && error.code === '23505')){
+    console.warn('[block]', error);
+    toast('حصلت مشكلة، جرّب تاني', 'error');
+    return;
+  }
+  if (block) state.blocked.add(uid); else state.blocked.delete(uid);
+  rbClose();
+  toast(block ? '🚫 تم حظر العضو' : '✅ تم إلغاء الحظر');
+  rbRefreshView();
+}
+function rbRefreshView(){
+  const v = state.view;
+  if (v === 'jobs') renderJobsList();
+  else if (v === 'pharmacists') renderPharmacistsList();
+  else if (v === 'pharmacy-sales') renderSalesList();
+  else if (v === 'home') loadHomeHub();
+  else if (v === 'chats') chatLoadInbox();
+  else if (v === 'chat' && state.chat.other) chatOpenThread(state.chat.other);
+  else if (v === 'blocked') loadBlockedList();
+}
+async function loadBlockedList(){
+  const box = $('blockedList'); if (!box) return;
+  if (!state.user){ go('login'); return; }
+  box.innerHTML = '<div class="chat-empty"><span class="spinner"></span></div>';
+  const { data, error } = await sb.rpc('my_blocked_members');
+  if (error){ box.innerHTML = '<div class="chat-empty">مقدرناش نحمّل القائمة دلوقتي.</div>'; return; }
+  const rows = data || [];
+  state.blocked = new Set(rows.map(r => r.blocked_id));
+  box.innerHTML = rows.length ? rows.map(r => `<div class="chat-row rb-row">
+      <span class="chat-row-main"><span class="chat-row-name">${escapeHTML(r.name || 'عضو')}</span><span class="chat-row-last">محظور ${timeAgo(r.created_at)}</span></span>
+      <button type="button" class="chat-start-btn sm" data-u="${escapeAttr(r.blocked_id)}" onclick="toggleBlock(this.dataset.u,false)">إلغاء الحظر</button>
+    </div>`).join('') : '<div class="chat-empty">مفيش أعضاء محظورين.</div>';
+}
+const RB_STATUS = { open:'🟠 مفتوح', resolved:'✅ اتحل', dismissed:'⚪ مرفوض' };
+async function loadReports(){
+  const box = $('reportsList'); if (!box) return;
+  if (!state.user){ go('login'); return; }
+  box.innerHTML = '<div class="chat-empty"><span class="spinner"></span></div>';
+  let isAdmin = false;
+  try { const { data } = await sb.rpc('is_real_admin'); isAdmin = data === true; } catch(_){}
+  $('reportsTitle').textContent = isAdmin ? '🚩 البلاغات (أدمن)' : '🚩 بلاغاتي';
+  const { data, error } = await sb.from('content_reports').select('*').order('created_at', { ascending: false }).limit(200);
+  if (error){ box.innerHTML = '<div class="chat-empty">مقدرناش نحمّل البلاغات دلوقتي.</div>'; return; }
+  const rows = data || [];
+  const reasonOf = k => (RB_REASONS.find(r => r[0] === k) || [k, k])[1];
+  box.innerHTML = rows.length ? rows.map(r => `<div class="rb-card">
+      <div class="rb-card-top"><b>${RB_TYPES[r.target_type] || r.target_type}</b> — ${reasonOf(r.reason)} <span class="rb-st">${RB_STATUS[r.status] || r.status}</span></div>
+      ${r.details ? `<div class="rb-card-body">${escapeHTML(r.details)}</div>` : ''}
+      <div class="rb-card-foot"><span>${timeAgo(r.created_at)}</span>
+        ${r.target_id ? `<button type="button" class="chat-admin-toggle" data-r="${escapeAttr(r.id)}" onclick="openReportTarget(this.dataset.r)">فتح</button>` : ''}
+        ${isAdmin && r.status === 'open' ? `<button type="button" class="chat-admin-toggle" data-r="${escapeAttr(r.id)}" onclick="setReportStatus(this.dataset.r,'resolved')">✅ اتحل</button><button type="button" class="chat-admin-toggle" data-r="${escapeAttr(r.id)}" onclick="setReportStatus(this.dataset.r,'dismissed')">رفض</button>` : ''}
+      </div>
+    </div>`).join('') : `<div class="chat-empty">${isAdmin ? 'مفيش بلاغات 🎉' : 'مبعتّش أي بلاغات لحد دلوقتي.'}</div>`;
+  state.reportRows = rows;
+}
+function openReportTarget(rid){
+  const r = (state.reportRows || []).find(x => x.id === rid); if (!r) return;
+  if (r.target_type === 'job') go('job', r.target_id);
+  else if (r.target_type === 'sale') go('pharmacy-sale', r.target_id);
+  else if (r.target_type === 'pharmacist') go('pharmacist', r.target_id);
+  else if (r.target_type === 'chat' || r.target_type === 'user'){
+    if (r.reporter_id === state.user?.id){ state.chat.adminMode = false; state.chat.context = null; go('chat', r.target_id); }
+    else { state.chat.adminMode = true; go('chat', r.reporter_id + ':' + r.target_id); }
+  }
+}
+async function setReportStatus(rid, status){
+  const { error } = await sb.from('content_reports').update({ status, resolved_at: new Date().toISOString() }).eq('id', rid);
+  if (error){ toast('حصلت مشكلة', 'error'); return; }
+  toast('تم ✅');
+  loadReports();
+}
+// =================== end report & block ===================
+
+
 // ---- Notifications: links, realtime, phone notifications ----
 function notifLinkHandler(n){
   const link = String(n?.link || '');
   if (link.startsWith('job:')) return () => go('job', link.slice(4));
   if (link.startsWith('chat:')) return () => { state.chat.adminMode = false; state.chat.context = null; go('chat', link.slice(5)); };
   if (link.startsWith('relief:')) return () => { state.reliefFocus = link.slice(7); go('relief'); };
+  if (link === 'reports') return () => go('reports');
   if (link === 'dash-pharmacist') return () => { go('dash-pharmacist'); setTimeout(() => $('engageCard')?.scrollIntoView({ behavior:'smooth', block:'center' }), 300); };
   return null;
 }
