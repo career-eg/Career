@@ -5124,6 +5124,7 @@ body.auth-state-verified #homeRoleCta{display:none}
 .pc-foot>*:first-child{flex:1}
 .pc-foot .job-view-btn{width:100%;justify-content:center;text-align:center;margin:0}
 .pc-more{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--sea-deep);border-radius:12px;padding:10px 14px;font:900 13px var(--sans-ar);cursor:pointer;white-space:nowrap}
+.pc-chat{background:var(--sea);color:#fff;border-color:var(--sea)}
 @media (min-width:700px){#pharmacistsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 
 /* ===== Daily tip ===== */
@@ -5410,7 +5411,7 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
 body.auth-state-user.auth-ready .chat-btn{display:inline-flex}
 .chat-btn:hover{border-color:var(--terra);transform:translateY(-1px)}
 .chat-btn .notify-bell-badge{position:absolute}
-.chat-start-btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;background:var(--sea);color:#fff;border:0;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(13,59,59,.25);transition:transform .18s ease}
+.chat-start-btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;background:#fff;color:var(--sea-deep);border:1px solid var(--line);font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(13,59,59,.25);transition:transform .18s ease}
 .chat-start-btn:hover{transform:translateY(-2px)}
 .chat-start-btn.sm{padding:8px 12px;font-size:12.5px;box-shadow:none}
 .chat-wrap{max-width:760px;margin:0 auto;padding:16px}
@@ -10022,7 +10023,7 @@ async function loadPharmacists(){
   // is intentionally excluded here — we load it only when the user opens a
   // specific pharmacist detail page. This can shrink the response 10-100x
   // when many pharmacists have CVs with photos.
-  const listCols = 'id,full_name,city,governorate,avatar_url,years_experience,bio,whatsapp,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,created_at';
+  const listCols = 'id,user_id,full_name,city,governorate,avatar_url,years_experience,bio,whatsapp,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,created_at';
   let q = sb.from('pharmacists').select(listCols).order('created_at', { ascending: false });
   if (anyFilter){
     if (wantsWork) q = q.eq('looking_for_work', true);
@@ -10092,7 +10093,7 @@ function pharmacistCardHTML(p){
     ${p.bio ? '<p class="pc-bio">' + escapeHTML(p.bio) + '</p>' : ''}
     <div class="pc-foot" onclick="event.stopPropagation()">
       ${waButtonHTML(p.whatsapp, L('contact_pharmacist_prefill'), 'pharmacist', p.id)}
-      <button type="button" class="pc-more" onclick="go('pharmacist','${p.id}')">البروفايل ←</button>
+      ${p.user_id ? `<button type="button" class="pc-more pc-chat" data-u="${escapeAttr(p.user_id)}" onclick="openChatWith(this.dataset.u,'',event)">💬 شات</button>` : `<button type="button" class="pc-more" onclick="go('pharmacist','${p.id}')">البروفايل ←</button>`}
     </div>
   </div>`;
 }
