@@ -5425,6 +5425,23 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
+/* ===== UX pass (v78) ===== */
+body.auth-state-user.auth-ready .guest-only{display:none !important}
+body:not(.auth-state-user) .mobile-nav button[data-nav="chats"],body:not(.auth-ready) .mobile-nav button[data-nav="chats"]{display:none !important}
+body.auth-state-user.auth-ready .mobile-nav button[data-nav="medicine-swaps"]{display:none !important}
+.nav-badge{position:absolute;top:-6px;inset-inline-end:-12px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--terra);color:#fff;font:900 10px/16px var(--sans-ar);font-style:normal;text-align:center}
+@media (max-width:520px){
+  .job-footer{flex-wrap:nowrap;gap:6px}
+  .job-footer>.job-view-btn{flex:1 1 auto;min-width:0;padding-inline:10px}
+  .job-footer .share-chip .sc-t{display:none}
+  .job-footer .share-chip{padding:8px 10px}
+}
+@media (max-width:899px){
+  .back-fab{top:calc(56px + env(safe-area-inset-top)) !important;width:34px !important;height:34px !important}
+  body:has(#backFab:not([hidden])) main{padding-top:44px}
+  body:has(#view-chat:not([hidden])) #backFab{display:none !important}
+  body:has(#view-chat:not([hidden])) main{padding-top:0}
+}
 /* ===== Chat (v76) ===== */
 .chat-btn{position:relative;display:none;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;background:var(--cream);border:1px solid var(--line);cursor:pointer;flex-shrink:0;font-size:15px;line-height:1;transition:transform .15s ease,border-color .15s ease}
 body.auth-state-user.auth-ready .chat-btn{display:inline-flex}
@@ -5582,7 +5599,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
         <div class="hub-jobs" id="hubJobs"><div class="hub-job sk"></div></div>
       </div>
 
-      <div class="hub-sec">
+      <div class="hub-sec guest-only">
         <div class="hub-sec-head"><h2>إزاي بتشتغل؟</h2></div>
         <div class="hub-steps">
           <div class="hub-step"><span>1</span><b>سجّل برقم الواتساب</b><small>في أقل من دقيقة</small></div>
@@ -5600,7 +5617,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
          (how it works, personas, value props, coverage, trust, about, contact).
          Each sub-section is a nested details/summary so users can jump straight
          to what interests them without scrolling through walls of content. -->
-    <div class="learn-more-section">
+    <div class="learn-more-section guest-only">
       <details class="learn-more-master">
         <summary class="learn-more-master-head">
           <span class="learn-more-master-icon">📖</span>
@@ -6903,6 +6920,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
   <button data-nav="pharmacists" onclick="go('pharmacists')"><span>💊</span><b data-i18n="nav_pharmacists">صيادلة</b></button>
   <button data-nav="pharmacy-sales" onclick="go('pharmacy-sales')"><span>🏪</span><b>بيع وإيجار</b></button>
   <button data-nav="medicine-swaps" onclick="go('medicine-swaps')"><span>🔄</span><b>تبادل</b></button>
+  <button data-nav="chats" onclick="goChats()"><span style="position:relative;width:auto !important">💬<i class="nav-badge" id="chatNavBadge" hidden>0</i></span><b>رسايل</b></button>
   <button data-nav="dashboard" onclick="goDashboard()"><span>☰</span><b data-i18n="nav_dashboard">حسابي</b></button>
 </nav>
 
@@ -8650,6 +8668,7 @@ function updateMobileNav(){
     : state.view === 'pharmacist' ? 'pharmacists'
     : state.view === 'pharmacy-sale' || state.view === 'post-sale' ? 'pharmacy-sales'
     : state.view === 'medicine-swap' || state.view === 'post-medicine-swap' ? 'medicine-swaps'
+    : state.view === 'chat' || state.view === 'chats' ? 'chats'
     : state.view.startsWith('dash') || state.view === 'post-job' ? 'dashboard'
     : state.view;
   if (state.profile?.role === 'pharmacy' && (state.view === 'pharmacists' || state.view === 'pharmacist')) group = 'jobs';
@@ -9256,7 +9275,7 @@ function jobCardHTML(j){
     <div class="job-footer">
       ${waButtonHTML(j.pharmacies?.whatsapp, L('contact_pharmacy_prefill').replace('{title}', j.title), 'job', j.id)}
       ${chatChipHTML(j.pharmacies?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
-      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤 مشاركة</button>
+      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
     </div>
   </div>`;
 }
@@ -9369,7 +9388,7 @@ function saleCardHTML(sale){
     <div class="job-footer">
       ${waButtonHTML(sale.whatsapp || sale.pharmacies?.whatsapp, L('sale_contact_prefill').replace('{title}', sale.title), 'pharmacy-sale', sale.id)}
       ${chatChipHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
-      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤 مشاركة</button>
+      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
     </div>
   </div>`;
 }
@@ -9844,7 +9863,7 @@ function swapCardHTML(s){
     <div class="job-footer">
       <button class="job-view-btn" onclick="contactSwapPoster('${s.id}')">💬 اتواصل واتساب</button>
       <button class="save-btn" onclick="go('medicine-swap','${s.id}')">التفاصيل →</button>
-      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('swap','${s.id}')" aria-label="مشاركة">📤 مشاركة</button>
+      <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('swap','${s.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
     </div>
   </div>`;
 }
@@ -11679,6 +11698,8 @@ function chatRenderBadge(){
   const n = state.chat?.unread || 0;
   b.textContent = n > 99 ? '99+' : String(n);
   b.hidden = !n;
+  const nb = $('chatNavBadge');
+  if (nb){ nb.textContent = n > 9 ? '9+' : String(n); nb.hidden = !n; }
 }
 
 function chatTime(iso){
