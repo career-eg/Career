@@ -5405,6 +5405,58 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
   .hdr-nav button{font-size:13px;padding:8px 7px}
   .install-header-btn{display:none !important}
 }
+/* ===== Chat (v76) ===== */
+.chat-btn{position:relative;display:none;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;background:var(--cream);border:1px solid var(--line);cursor:pointer;flex-shrink:0;font-size:15px;line-height:1;transition:transform .15s ease,border-color .15s ease}
+body.auth-state-user.auth-ready .chat-btn{display:inline-flex}
+.chat-btn:hover{border-color:var(--terra);transform:translateY(-1px)}
+.chat-btn .notify-bell-badge{position:absolute}
+.chat-start-btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;background:var(--sea);color:#fff;border:0;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(13,59,59,.25);transition:transform .18s ease}
+.chat-start-btn:hover{transform:translateY(-2px)}
+.chat-start-btn.sm{padding:8px 12px;font-size:12.5px;box-shadow:none}
+.chat-wrap{max-width:760px;margin:0 auto;padding:16px}
+.chat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.chat-top h2{margin:0;font-size:var(--fs-2xl)}
+.chat-admin-toggle{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.chat-list{display:flex;flex-direction:column;gap:8px}
+.chat-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;font:inherit;cursor:pointer}
+.chat-row:hover{border-color:var(--terra)}
+.chat-row.is-unread{border-color:var(--terra);background:var(--terra-soft)}
+.chat-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.chat-row-name{font-weight:900;color:var(--ink)}
+.chat-row-last{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.chat-row-time,.chat-row-count{font-size:11px;color:var(--mute)}
+.chat-row-badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--terra);color:#fff;font-size:11px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+.chat-av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--sea-soft)}
+.chat-av-txt{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:var(--sea);font-size:18px}
+.chat-vf{font-size:12px}
+.chat-empty{text-align:center;color:var(--mute);padding:40px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.chat-empty p{margin:0;max-width:360px}
+.chat-thread{display:flex;flex-direction:column;height:calc(100dvh - 215px);min-height:420px;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--cream)}
+.chat-head .chat-av{width:36px;height:36px}
+.chat-head-name{flex:1;min-width:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-back{border:0;background:transparent;font-size:20px;cursor:pointer;padding:4px 8px}
+html[dir="ltr"] .chat-back{transform:scaleX(-1)}
+.chat-head-link{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--sand)}
+.chat-day{align-self:center;font-size:11px;color:var(--mute);background:#fff;border-radius:999px;padding:3px 10px;margin:6px 0}
+.chat-msg{display:flex}
+.chat-msg.me{justify-content:flex-start}
+.chat-msg.them{justify-content:flex-end}
+.chat-bubble{max-width:78%;padding:8px 12px 6px;border-radius:16px;font-size:14.5px;line-height:1.55;word-wrap:break-word;overflow-wrap:anywhere;box-shadow:var(--shadow-1)}
+.chat-msg.me .chat-bubble{background:var(--sea);color:#fff;border-start-start-radius:4px}
+.chat-msg.them .chat-bubble{background:#fff;color:var(--ink);border-start-end-radius:4px}
+.chat-msg-time{display:block;font-size:10.5px;opacity:.7;margin-top:3px;text-align:end}
+.chat-tick.seen{color:#7fe0ff}
+.chat-form{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--line);background:#fff}
+.chat-form textarea{flex:1;resize:none;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px}
+.chat-form button{border:0;background:var(--terra);color:#fff;border-radius:14px;padding:0 18px;height:44px;font:inherit;font-weight:900;cursor:pointer}
+.chat-form button:disabled{opacity:.5}
+.chat-note{font-size:12px;color:var(--mute);text-align:center;padding:8px 12px;background:var(--cream);border-top:1px solid var(--line)}
+.chat-gate{padding:14px;text-align:center;background:var(--terra-soft);border-top:1px solid var(--line);font-size:13.5px}
+.chat-gate button{margin-top:8px}
+@media (min-width:760px){.chat-thread{height:calc(100dvh - 150px)}}
 </style>
 </head>
 <body>
@@ -5433,6 +5485,7 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
           <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/>
         </svg>
       </button>
+      <button class="chat-btn" id="chatBtn" type="button" onclick="goChats()" aria-label="الرسايل" title="الرسايل">💬<span class="notify-bell-badge" id="chatBtnBadge" hidden>0</span></button>
       <button class="notify-bell" id="notifyBell" type="button" onclick="toggleNotifyPanel(event)" aria-label="الإشعارات">
         <span class="notify-bell-icon">🔔</span>
         <span class="notify-bell-badge" id="notifyBellBadge" hidden>0</span>
@@ -6784,6 +6837,35 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
     </div>
   </section>
 
+  <!-- ===== Chat (v76) ===== -->
+  <section class="view" id="view-chats" data-view="chats" hidden>
+    <div class="chat-wrap">
+      <div class="chat-top">
+        <h2>💬 رسايلي</h2>
+        <button type="button" class="chat-admin-toggle" id="chatAdminToggle" onclick="chatToggleAdmin()" hidden>🛡️ كل المحادثات (أدمن)</button>
+      </div>
+      <div class="chat-list" id="chatInboxList"></div>
+    </div>
+  </section>
+  <section class="view" id="view-chat" data-view="chat" hidden>
+    <div class="chat-wrap">
+      <div class="chat-thread">
+        <div class="chat-head" id="chatThreadHead"></div>
+        <div class="chat-msgs" id="chatThreadList"></div>
+        <div class="chat-note" id="chatAdminNote" hidden>🛡️ عرض أدمن — قراءة بس</div>
+        <div class="chat-gate" id="chatGateNote" hidden>
+          🔒 بدء محادثة جديدة متاح للحسابات الموثّقة ✅ بس.<br>
+          <button type="button" class="chat-start-btn sm" onclick="openContactGate('verify')">وثّق حسابي</button>
+        </div>
+        <form class="chat-form" id="chatForm" onsubmit="chatSend(event)" hidden>
+          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="اكتب رسالتك…" onkeydown="chatInputKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
+          <button type="submit" id="chatSendBtn">إرسال</button>
+        </form>
+        <div class="chat-note">الرسايل بتوصل للعضو على CareerK. ممنوع الإساءة أو السبام — الإدارة ممكن تراجع المحادثات لحماية الأعضاء.</div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <!-- Floating back button — tiny icon-only circle in the top corner. Just a
@@ -7464,6 +7546,7 @@ T.ar.remove_photo = 'حذف الصورة';
 T.ar.toast_photo_removed = 'تم حذف الصورة';
 
 const state = {
+  chat: { unread: 0, other: null, otherCard: null, msgs: [], channel: null, adminMode: false, context: null, poll: null },
   lang: 'ar',
   view: 'home',
   user: null,
@@ -7674,6 +7757,7 @@ async function loadMyNotifications(){
   } catch (_) {}
   refreshNotifyBellBadge();
   subscribeMyNotifications();
+  chatInit();
 }
 
 // Notification bell + panel helpers
@@ -8326,6 +8410,8 @@ function go(view, param){
   if (view === 'pharmacy-sale' && param) { loadSaleDetail(param); }
   if (view === 'medicine-swaps') { loadMedicineSwaps(); }
   if (view === 'relief') { loadRelief(); }
+  if (view === 'chats') { chatLoadInbox(); }
+  if (view === 'chat' && param) { chatOpenThread(param); }
   if (view === 'medicine-swap' && param) { loadMedicineSwapDetail(param); }
   if (view === 'post-medicine-swap') { /* startNewMedicineSwap already set state */ }
   if (view === 'dash-pharmacy') { renderPharmacyDashboard(); }
@@ -8936,6 +9022,7 @@ async function signOut(){
   state.profile = null;
   state.savedJobIds = new Set();
   state.notifications = [];
+  chatTeardown();
   closeNotifyPanel();
   // Note: we intentionally DO NOT clear careerk_seen_notif_ids or careerk_last_view.
   //  - Notification IDs are UUIDs unique per notification, so a new user on this device
@@ -9317,6 +9404,7 @@ function renderSaleDetail(sale){
       <div class="contact-box-title">${L('contact_via_wa')}</div>
       <div class="contact-box-text">${escapeHTML(sale.pharmacies?.name || sale.title)}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
+      ${chatBtnHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row"><button type="button" class="share-big" onclick="sharePost('sale','${sale.id}')">📤 مشاركة الإعلان</button></div>
@@ -9778,7 +9866,7 @@ async function loadMedicineSwapDetail(id){
       </div>
       ${s.notes?`<div style="margin-top:14px;padding:12px;background:var(--sand-2);border-radius:10px"><div style="font-size:11px;color:var(--mute);font-weight:900;margin-bottom:4px">ملاحظات</div><p style="margin:0;font-size:13px;line-height:1.6;color:var(--ink);white-space:pre-wrap">${escapeHTML(s.notes)}</p></div>`:''}
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
-        ${!isOwner?`<button class="save-btn" style="flex:1;justify-content:center;background:linear-gradient(135deg,#25d366,#128c4a);color:#fff;border-color:transparent" onclick="contactSwapPoster('${s.id}')">💬 اتواصل واتساب</button>`:''}
+        ${!isOwner?`<button class="save-btn" style="flex:1;justify-content:center;background:linear-gradient(135deg,#25d366,#128c4a);color:#fff;border-color:transparent" onclick="contactSwapPoster('${s.id}')">💬 اتواصل واتساب</button>${chatBtnHTML(s.user_id, 'بخصوص ' + (s.medicine_name || '')).replace('chat-start-btn','chat-start-btn sm')}`:''}
         ${isOwner?`<button class="save-btn" onclick="deleteMedicineSwap('${s.id}')" style="color:#a01e28;border-color:#e8a5a0">🗑 حذف الإعلان</button>`:''}
         <button type="button" class="share-big" onclick="sharePost('swap','${s.id}')">📤 مشاركة</button>
       </div>
@@ -9893,6 +9981,7 @@ function renderJobDetail(j){
       <div class="contact-box-title">${L('posted_by')}</div>
       <div class="contact-box-text">${escapeHTML(p?.name || '')}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
+      ${chatBtnHTML(p?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row">
@@ -10228,6 +10317,7 @@ function renderPharmacistDetail(p){
       <div class="contact-box-title">${L('contact_via_wa')}</div>
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
+      ${chatBtnHTML(p.user_id, '')}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
   </div>`;
@@ -11515,10 +11605,267 @@ function trackProfileView(pharmacistId){
   try { sb.rpc('record_profile_view', { p_pharmacist_id: pharmacistId, p_device: deviceKey() }).then(() => {}, () => {}); } catch(_){}
 }
 
+// ===================== CareerK simple chat (v76) =====================
+// 1:1 text chat between members. Server rules (career-v76-chat.sql):
+// verified members start chats, anyone can reply, admin can read all.
+
+function chatTeardown(){
+  try { if (state.chat.channel) sb.removeChannel(state.chat.channel); } catch(_){}
+  clearInterval(state.chat.poll);
+  state.chat = { unread: 0, other: null, otherCard: null, msgs: [], channel: null, adminMode: false, context: null, poll: null };
+  chatRenderBadge();
+}
+
+async function chatInit(){
+  if (!state.user) return;
+  await chatRefreshUnread();
+  if (state.chat.channel) return;
+  try {
+    state.chat.channel = sb.channel('my-chat-' + state.user.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'receiver_id=eq.' + state.user.id }, (payload) => {
+        const m = payload?.new; if (!m) return;
+        if (state.view === 'chat' && state.chat.other === m.sender_id && !state.chat.adminMode){
+          chatPushMsg(m);
+          sb.rpc('chat_mark_read', { p_other: m.sender_id }).then(() => chatRefreshUnread());
+        } else {
+          chatRefreshUnread();
+          if (state.view === 'chats') chatLoadInbox();
+        }
+      })
+      .subscribe();
+  } catch(err){ console.warn('[chat realtime]', err); }
+}
+
+async function chatRefreshUnread(){
+  if (!state.user) return;
+  try {
+    const { data } = await sb.rpc('chat_unread_count');
+    state.chat.unread = Number(data) || 0;
+  } catch(_){}
+  chatRenderBadge();
+}
+function chatRenderBadge(){
+  const b = $('chatBtnBadge'); if (!b) return;
+  const n = state.chat?.unread || 0;
+  b.textContent = n > 99 ? '99+' : String(n);
+  b.hidden = !n;
+}
+
+function chatTime(iso){
+  if (!iso) return '';
+  const d = new Date(iso), now = new Date();
+  const hm = d.toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' });
+  if (d.toDateString() === now.toDateString()) return hm;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'امبارح ' + hm;
+  return d.toLocaleDateString('ar-EG', { day:'numeric', month:'short' }) + ' ' + hm;
+}
+function chatAvatar(card){
+  const name = card?.name || 'عضو';
+  if (card?.avatar) return `<img class="chat-av" src="${escapeAttr(card.avatar)}" alt="" loading="lazy">`;
+  return `<span class="chat-av chat-av-txt">${escapeHTML(name.trim().charAt(0) || '؟')}</span>`;
+}
+function chatName(card){
+  const n = escapeHTML(card?.name || 'عضو CareerK');
+  const pre = card?.role === 'pharmacist' ? 'د. ' : '';
+  return pre + n + (card?.verified ? ' <span class="chat-vf">✅</span>' : '');
+}
+
+// Entry point from any "راسله" button. targetUserId = auth user id of the other member.
+function openChatWith(targetUserId, context, ev){
+  if (ev) ev.stopPropagation();
+  if (!targetUserId){ toast('مش قادرين نوصل لصاحب الإعلان ده على الشات — استخدم الواتساب.', 'error'); return; }
+  if (!state.user){ openContactGate('register'); return; }
+  if (targetUserId === state.user.id){ toast('ده إعلانك انت 🙂', 'error'); return; }
+  state.chat.context = context || null;
+  state.chat.adminMode = false;
+  go('chat', targetUserId);
+}
+
+function goChats(){
+  if (!state.user){ go('login'); return; }
+  go('chats');
+}
+
+async function chatLoadInbox(){
+  const box = $('chatInboxList'); if (!box) return;
+  if (!state.user){ go('login'); return; }
+  box.innerHTML = '<div class="chat-empty"><span class="spinner"></span></div>';
+  let isAdmin = false;
+  try { const { data } = await sb.rpc('is_real_admin'); isAdmin = data === true; } catch(_){}
+  $('chatAdminToggle').hidden = !isAdmin;
+  const adminTab = state.chat.inboxAdmin && isAdmin;
+  $('chatAdminToggle').textContent = adminTab ? '💬 رسايلي أنا' : '🛡️ كل المحادثات (أدمن)';
+  try {
+    if (adminTab){
+      const { data, error } = await sb.rpc('chat_admin_threads');
+      if (error) throw error;
+      box.innerHTML = (data || []).length ? data.map(t => `
+        <button type="button" class="chat-row" onclick="state.chat.adminMode=true;go('chat','${t.a}:${t.b}')">
+          <span class="chat-row-av">${chatAvatar(t.a_card)}</span>
+          <span class="chat-row-main">
+            <span class="chat-row-name">${chatName(t.a_card)} ↔ ${chatName(t.b_card)}</span>
+            <span class="chat-row-last">${escapeHTML((t.last_body || '').slice(0, 80))}</span>
+          </span>
+          <span class="chat-row-side"><span class="chat-row-time">${chatTime(t.last_at)}</span><span class="chat-row-count">${t.total} رسالة</span></span>
+        </button>`).join('') : '<div class="chat-empty">لسه مفيش محادثات على الموقع.</div>';
+      return;
+    }
+    const { data, error } = await sb.rpc('chat_inbox');
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length){
+      box.innerHTML = `<div class="chat-empty">
+        <div style="font-size:42px">💬</div>
+        <b>لسه مفيش رسايل</b>
+        <p>افتح بروفايل صيدلي أو وظيفة أو صيدلية للبيع واضغط <b>"راسله على CareerK"</b>.</p>
+      </div>`;
+      return;
+    }
+    box.innerHTML = rows.map(r => `
+      <button type="button" class="chat-row ${r.unread ? 'is-unread' : ''}" onclick="state.chat.adminMode=false;state.chat.context=null;go('chat','${r.other_id}')">
+        <span class="chat-row-av">${chatAvatar(r.other)}</span>
+        <span class="chat-row-main">
+          <span class="chat-row-name">${chatName(r.other)}</span>
+          <span class="chat-row-last">${r.last_from_me ? 'انت: ' : ''}${escapeHTML((r.last_body || '').slice(0, 80))}</span>
+        </span>
+        <span class="chat-row-side"><span class="chat-row-time">${chatTime(r.last_at)}</span>${r.unread ? `<span class="chat-row-badge">${r.unread}</span>` : ''}</span>
+      </button>`).join('');
+  } catch(err){
+    console.warn('[chat inbox]', err);
+    box.innerHTML = '<div class="chat-empty">حصلت مشكلة في تحميل الرسايل. جرّب تاني بعد شوية.</div>';
+  }
+}
+function chatToggleAdmin(){ state.chat.inboxAdmin = !state.chat.inboxAdmin; chatLoadInbox(); }
+
+async function chatOpenThread(param){
+  const list = $('chatThreadList'), head = $('chatThreadHead'), form = $('chatForm');
+  if (!list) return;
+  if (!state.user){ go('login'); return; }
+  clearInterval(state.chat.poll);
+  list.innerHTML = '<div class="chat-empty"><span class="spinner"></span></div>';
+  const admin = String(param).includes(':');
+  state.chat.adminMode = admin;
+  const [a, b] = admin ? String(param).split(':') : [state.user.id, String(param)];
+  state.chat.other = admin ? null : b;
+  state.chat.msgs = [];
+  form.hidden = admin;
+  $('chatAdminNote').hidden = !admin;
+  $('chatGateNote').hidden = true;
+  try {
+    const [ca, cb] = await Promise.all([
+      admin ? sb.rpc('chat_member_card', { p_uid: a }) : Promise.resolve({ data: null }),
+      sb.rpc('chat_member_card', { p_uid: b })
+    ]);
+    state.chat.otherCard = cb.data;
+    const profileBtn = (!admin && cb.data?.profile_id && cb.data?.role === 'pharmacist')
+      ? `<button type="button" class="chat-head-link" onclick="go('pharmacist','${cb.data.profile_id}')">البروفايل</button>` : '';
+    head.innerHTML = `<button type="button" class="chat-back" onclick="goChats()" aria-label="رجوع">→</button>
+      ${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}</div>${profileBtn}`;
+    await chatFetchMsgs(a, b, admin);
+    if (!admin){
+      const hasOld = state.chat.msgs.length > 0;
+      $('chatInput').value = (!hasOld && state.chat.context) ? state.chat.context + '\n' : '';
+      if (state.chat.msgs.some(m => m.receiver_id === state.user.id && !m.read_at)){
+        await sb.rpc('chat_mark_read', { p_other: b });
+        chatRefreshUnread();
+      }
+      const gateEl = $('chatGateNote');
+      let canSend = true;
+      try { const { data } = await sb.rpc('chat_can_send', { p_to: b }); canSend = data !== false; } catch(_){}
+      gateEl.hidden = canSend;
+      form.hidden = !canSend;
+      if (canSend) setTimeout(() => $('chatInput')?.focus(), 150);
+    }
+    // Safety net if realtime is blocked on this network: poll every 20 s while the thread is open.
+    state.chat.poll = setInterval(() => { if (state.view === 'chat') chatFetchMsgs(a, b, admin, true); else clearInterval(state.chat.poll); }, 20000);
+  } catch(err){
+    console.warn('[chat thread]', err);
+    list.innerHTML = '<div class="chat-empty">مش قادرين نفتح المحادثة دلوقتي.</div>';
+  }
+}
+
+async function chatFetchMsgs(a, b, admin, quiet){
+  const { data, error } = await sb.from('chat_messages').select('*')
+    .or(`and(sender_id.eq.${a},receiver_id.eq.${b}),and(sender_id.eq.${b},receiver_id.eq.${a})`)
+    .order('created_at', { ascending: true }).limit(300);
+  if (error) throw error;
+  const rows = data || [];
+  if (quiet && rows.length === state.chat.msgs.length) return;
+  state.chat.msgs = rows;
+  state.chat.viewer = a;
+  chatRenderMsgs();
+  if (quiet && !admin && rows.some(m => m.receiver_id === state.user.id && !m.read_at)){
+    sb.rpc('chat_mark_read', { p_other: b }).then(() => chatRefreshUnread());
+  }
+}
+
+function chatRenderMsgs(){
+  const list = $('chatThreadList'); if (!list) return;
+  const me = state.chat.viewer || state.user?.id;
+  if (!state.chat.msgs.length){
+    list.innerHTML = `<div class="chat-empty">ابدأ المحادثة 👋<br><small>اكتب رسالتك تحت واضغط إرسال.</small></div>`;
+    return;
+  }
+  let lastDay = '';
+  list.innerHTML = state.chat.msgs.map(m => {
+    const day = new Date(m.created_at).toDateString();
+    const sep = day !== lastDay ? `<div class="chat-day">${new Date(m.created_at).toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' })}</div>` : '';
+    lastDay = day;
+    const mine = m.sender_id === me;
+    const tick = mine && !state.chat.adminMode ? (m.read_at ? ' <span class="chat-tick seen">✓✓</span>' : ' <span class="chat-tick">✓</span>') : '';
+    return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}"><div class="chat-bubble">${escapeHTML(m.body).replace(/\n/g, '<br>')}<span class="chat-msg-time">${chatTime(m.created_at)}${tick}</span></div></div>`;
+  }).join('');
+  list.scrollTop = list.scrollHeight;
+}
+function chatPushMsg(m){
+  if (state.chat.msgs.some(x => x.id === m.id)) return;
+  state.chat.msgs.push(m);
+  chatRenderMsgs();
+}
+
+async function chatSend(ev){
+  if (ev) ev.preventDefault();
+  const inp = $('chatInput'), btn = $('chatSendBtn');
+  const body = (inp.value || '').trim();
+  if (!body || !state.chat.other) return;
+  if (body.length > 2000){ toast('الرسالة طويلة أوي (الحد 2000 حرف).', 'error'); return; }
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.from('chat_messages')
+      .insert({ sender_id: state.user.id, receiver_id: state.chat.other, body, context: state.chat.context ? String(state.chat.context).slice(0, 200) : null })
+      .select().single();
+    if (error) throw error;
+    inp.value = '';
+    state.chat.context = null;
+    chatPushMsg(data);
+    ckTrack('Contact', { method: 'chat' }, true);
+  } catch(err){
+    const msg = String(err?.message || err);
+    if (/chat_rate_limit/.test(msg)) toast('بتبعت بسرعة أوي — استنى دقيقة 🙏', 'error');
+    else if (/chat_new_limit/.test(msg)) toast('وصلت لحد المحادثات الجديدة النهارده (15). كمّل بكرة.', 'error');
+    else if (/row-level security|violates/i.test(msg)){
+      // Not verified and the other side never wrote to them first.
+      openContactGate(state.user ? 'verify' : 'register');
+    } else toast('الرسالة ما اتبعتتش — جرّب تاني.', 'error');
+  } finally { btn.disabled = false; inp.focus(); }
+}
+function chatInputKey(e){
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(min-width: 760px)').matches){
+    e.preventDefault(); chatSend();
+  }
+}
+function chatBtnHTML(userId, context){
+  if (!userId) return '';
+  return `<button class="chat-start-btn" type="button" data-u="${escapeAttr(userId)}" data-c="${escapeAttr(context || '')}" onclick="openChatWith(this.dataset.u,this.dataset.c,event)">💬 راسله على CareerK</button>`;
+}
+// =================== end chat ===================
+
 // ---- Notifications: links, realtime, phone notifications ----
 function notifLinkHandler(n){
   const link = String(n?.link || '');
   if (link.startsWith('job:')) return () => go('job', link.slice(4));
+  if (link.startsWith('chat:')) return () => { state.chat.adminMode = false; state.chat.context = null; go('chat', link.slice(5)); };
   if (link.startsWith('relief:')) return () => { state.reliefFocus = link.slice(7); go('relief'); };
   if (link === 'dash-pharmacist') return () => { go('dash-pharmacist'); setTimeout(() => $('engageCard')?.scrollIntoView({ behavior:'smooth', block:'center' }), 300); };
   return null;
@@ -11567,6 +11914,7 @@ function subscribeMyNotifications(){
         state.notifications = [n].concat((state.notifications || []).filter(x => x.id !== n.id)).slice(0, 30);
         refreshNotifyBellBadge();
         renderNotifyPanelBody();
+        if (n.kind === 'chat' && state.view === 'chat' && 'chat:' + state.chat.other === n.link) return;
         if (document.hidden) showPhoneNotification(n);
         else toast(String(n.title || 'تنبيه جديد').slice(0, 60));
       })
@@ -11715,7 +12063,7 @@ function reliefCard(r, compact){
     ? `<span class="rl-closed">${r.status === 'filled' ? '✅ اتقفل — لقوا صيدلي' : 'اتلغى'}</span>`
     : mine
       ? `<button type="button" class="rl-btn ok" onclick="setReliefStatus('${r.id}','filled')">✅ لقيت صيدلي</button><button type="button" class="rl-btn ghost" onclick="setReliefStatus('${r.id}','cancelled')">إلغاء</button>`
-      : `<button type="button" class="rl-btn wa" data-wa="${escapeAttr(r.whatsapp)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">💬 أنا متاح — كلّمه</button>`;
+      : `<button type="button" class="rl-btn wa" data-wa="${escapeAttr(r.whatsapp)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">💬 أنا متاح — كلّمه</button>${chatBtnHTML(r.poster_user_id, 'بخصوص شيفت البدل ' + day).replace('chat-start-btn','chat-start-btn sm')}`;
   return `<div class="rl-card ${urgent ? 'urgent' : ''} ${state.reliefFocus === r.id ? 'focus' : ''}" id="relief-${r.id}">
     <div class="rl-when"><b>${day}</b><span>${timeLabel(r.start_time)} ← ${timeLabel(r.end_time)}</span></div>
     <div class="rl-body">
