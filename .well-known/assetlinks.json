@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "net.careerk.app",
+        "sha256_cert_fingerprints": ["22:38:D7:AC:1C:1D:E9:F0:8D:DF:26:58:5F:DC:8A:35:D7:A8:67:48:23:30:1D:CC:09:8E:F4:A5:B9:4C:A0:2A"]
+      }
+    }]
