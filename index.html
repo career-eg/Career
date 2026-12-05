@@ -7626,16 +7626,16 @@ function friendlyError(err){
   const msg = raw.trim();
   let m;
   if ((m = msg.match(/after\s+(\d+)\s+seconds/i)) || (m = msg.match(/بعد\s+(\d+)\s+ثانية/i))) {
-    return `استنى ${m[1]} ثانية وجرب تاني. ده حماية من Supabase بسبب تكرار محاولة التسجيل بسرعة.`;
+    return `استنى ${m[1]} ثانية وجرب تاني — ده حماية بسبب تكرار المحاولة بسرعة.`;
   }
   if (/security purposes|only request this/i.test(msg)) {
-    return 'استنى دقيقة وجرب تاني. Supabase موقف الطلب مؤقتًا بسبب تكرار محاولة التسجيل.';
+    return 'استنى دقيقة وجرب تاني — الطلب اتوقف مؤقتًا بسبب تكرار المحاولة.';
   }
   if (/already registered|already been registered|user already exists|email.*exists/i.test(msg)) {
     return 'الرقم ده مسجل قبل كده. سجّل دخول بنفس الرقم وكلمة السر، ولو ناسي الباسورد تواصل مع الإدارة لتغييره.';
   }
   if (/email not confirmed|confirm.*email|email.*confirmed/i.test(msg)) {
-    return 'قفل "Confirm email" من إعدادات Supabase (Authentication → Providers → Email → Confirm email = OFF).';
+    return 'حصلت مشكلة في تفعيل الحساب. تواصل مع إدارة CareerK وهنحلها على طول.';
   }
   if (/invalid login credentials/i.test(msg)) {
     return 'رقم الواتس أو كلمة السر غلط.\n\n✓ اضغط على العين لتشوف كلمة السر.\n✓ اتأكد إنك بتدخل نفس الرقم اللي سجلت بيه.\n✓ لو لسه ما سجلتش، اضغط على "سجّل كصيدلي" أو "سجّل كصاحب صيدلية".';
@@ -7650,7 +7650,7 @@ function friendlyError(err){
     return 'في محاولات كتير بسرعة. استنى دقيقة وجرب تاني.';
   }
   if (/could not find the table|schema cache|relation .* does not exist/i.test(msg)) {
-    return 'الجزء ده لسه محتاج تفعيل من قاعدة البيانات. جرب بعد تشغيل ملف SQL الخاص به.';
+    return 'الخدمة دي مش متاحة دلوقتي. جرّب تاني بعد شوية.';
   }
   if (/network|failed to fetch|load failed/i.test(msg)) {
     return 'في مشكلة اتصال. راجع الإنترنت وجرب تاني.';
@@ -8124,7 +8124,7 @@ async function submitVerificationRequest(){
     toast('تم إرسال طلب التوثيق للإدارة', 'success');
     renderProfileEditForm($('dashPharmacistContent'));
   } catch (err) {
-    toast(friendlyError(err) + ' - لو أول مرة تستخدمها شغل SQL v59.', 'error');
+    toast(friendlyError(err), 'error');
   } finally {
     if (btn){ btn.disabled = false; btn.innerHTML = old; }
   }
@@ -8172,7 +8172,7 @@ async function toggleProfileLike(targetType, targetId){
     }
     await hydrateProfileLikeButton(targetType, targetId);
   } catch (err) {
-    toast(friendlyError(err) + ' - شغل SQL v59 لو أول مرة.', 'error');
+    toast(friendlyError(err), 'error');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -9779,8 +9779,10 @@ async function loadMedicineSwaps(){
   if (introEl){
     if (userGov){
       introEl.innerHTML = `<div class="swaps-intro-card">📍 <b>سوق التبادل في محافظة ${gov(userGov)}</b><br><span class="swaps-intro-sub">بس عروض من نفس محافظتك عشان تختصر الشحن والوقت.</span></div>`;
-    } else {
+    } else if (state.user) {
       introEl.innerHTML = '<div class="swaps-intro-card warn">⚠️ <b>حدد محافظتك</b> في البروفايل عشان تشوف عروض منطقتك.</div>';
+    } else {
+      introEl.innerHTML = '<div class="swaps-intro-card">💊 <b>تبادل الأدوية بين الصيدليات</b><br><span class="swaps-intro-sub">اعرض أدوية قربت تنتهي بخصم، أو اطلب دواء ناقص عندك — العروض من كل المحافظات.</span></div>';
     }
   }
   listEl.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>جاري تحميل العروض...</div></div>';
@@ -9796,7 +9798,7 @@ async function loadMedicineSwaps(){
     if (error){
       // Table might not exist yet.
       if (missingTableError(error)){
-        listEl.innerHTML = '<div class="empty-state"><div class="empty-state-title">💊 قسم التبادل قيد التجهيز</div><div class="empty-state-sub">لسه ما تفعّلش عندك. لو انت الأدمن، شغّل ملف SQL migration الجديد.</div></div>';
+        listEl.innerHTML = '<div class="empty-state"><div class="empty-state-title">💊 مفيش إعلانات تبادل دلوقتي</div><div class="empty-state-sub">جرّب تاني بعد شوية.</div></div>';
         return;
       }
       throw error;
@@ -11296,7 +11298,7 @@ async function uploadAvatarFile(file, userId, role){
     upsert: true,
     contentType: file.type
   });
-  if (error) throw new Error('رفع الصورة محتاج تشغيل SQL الخاص بالتخزين أو فيه مشكلة في حجم/نوع الصورة.');
+  if (error) throw new Error('رفع الصورة ما نجحش — اتأكد إن الصورة JPG أو PNG وحجمها أقل من 5 ميجا وجرّب تاني.');
   const { data } = sb.storage.from(AVATAR_BUCKET).getPublicUrl(path);
   if (!data?.publicUrl) throw new Error('الصورة اترفعت لكن الرابط لم يتم إنشاؤه.');
   return data.publicUrl;
@@ -12086,7 +12088,7 @@ async function saveAlertPrefs(btn){
     toast(d.on ? '✅ هيوصلك تنبيه بأي وظيفة في ' + d.govs.map(gov).join('، ') : 'التنبيهات اتقفلت', 'success');
     if (d.on && !phoneNotifyEnabled() && 'Notification' in window) setTimeout(enablePhoneNotifications, 600);
   } catch(err){
-    toast(/alert_govs|job_alerts|column/i.test(String(err?.message)) ? 'محتاج تشغيل SQL v72 الأول' : friendlyError(err), 'error');
+    toast(friendlyError(err), 'error');
   } finally { btn.disabled = false; }
 }
 
@@ -12159,7 +12161,7 @@ async function loadRelief(){
       if (el) setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'center' }), 200);
     }
   } catch(err){
-    list.innerHTML = `<div class="rl-empty"><b>القسم ده لسه بيتجهّز</b><small>${/relief_shifts|schema cache|does not exist/i.test(String(err?.message)) ? 'محتاج تشغيل SQL v72 في Supabase.' : escapeHTML(friendlyError(err))}</small></div>`;
+    list.innerHTML = `<div class="rl-empty"><b>القسم ده لسه بيتجهّز</b><small>${/relief_shifts|schema cache|does not exist/i.test(String(err?.message)) ? 'جرّب تاني بعد شوية.' : escapeHTML(friendlyError(err))}</small></div>`;
   }
 }
 function renderReliefTop(){
@@ -12238,7 +12240,7 @@ async function submitRelief(e){
     if ($('reliefGov')) $('reliefGov').value = payload.governorate;
     loadRelief();
   } catch(err){
-    toast(/relief_shifts|schema cache/i.test(String(err?.message)) ? 'محتاج تشغيل SQL v72 الأول' : friendlyError(err), 'error');
+    toast(friendlyError(err), 'error');
   } finally { btn.disabled = false; btn.textContent = '🚨 انشر الطلب'; }
 }
 async function setReliefStatus(id, status){
