@@ -963,6 +963,8 @@ html[dir="rtl"] .quick-strip-title{font-family:var(--sans-ar);font-style:normal}
   gap:8px;
 }
 
+/* Medicine swaps paused — remove this rule (and set SWAPS_ENABLED = true) to bring them back */
+[data-feature="swaps"]{display:none !important}
 /* ============ MEDICINE SWAPS — نير إكسباير وتبادل ============ */
 .swaps-topbar{
   padding:10px 12px 0;
@@ -5514,7 +5516,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
       <button type="button" onclick="go('jobs')">💼 وظائف</button>
       <button type="button" onclick="go('pharmacists')">🧑‍⚕️ صيادلة</button>
       <button type="button" onclick="go('pharmacy-sales')">🏪 صيدليات للبيع</button>
-      <button type="button" onclick="go('medicine-swaps')">🔄 تبادل أدوية</button>
+      <button type="button" data-feature="swaps" onclick="go('medicine-swaps')">🔄 تبادل أدوية</button>
       <button type="button" onclick="go('relief')">🚨 شيفت بديل</button>
     </nav>
     <div class="header-actions">
@@ -5578,7 +5580,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
           <button type="button" class="hub-tile t-teal" onclick="go('pharmacists')"><span class="hub-tile-ic">🧑‍⚕️</span><b>صيادلة متاحين</b><small>واتساب مباشر</small></button>
           <a class="hub-tile t-mint" href="./cv-builder.html"><span class="hub-tile-ic">📄</span><b>اعمل CV</b><small>احترافي في دقايق</small></a>
           <button type="button" class="hub-tile t-sand" onclick="go('pharmacy-sales')"><span class="hub-tile-ic">🏪</span><b>صيدليات للبيع</b><small>أو للإيجار</small></button>
-          <button type="button" class="hub-tile t-sand" onclick="go('medicine-swaps')"><span class="hub-tile-ic">🔄</span><b>تبادل أدوية</b><small>بين الصيدليات</small></button>
+          <button type="button" class="hub-tile t-sand" data-feature="swaps" onclick="go('medicine-swaps')"><span class="hub-tile-ic">🔄</span><b>تبادل أدوية</b><small>بين الصيدليات</small></button>
           <a class="hub-tile t-mint" href="./nutrition-tools.html"><span class="hub-tile-ic">🥗</span><b>حاسبة التغذية</b><small>لعملاء صيدليتك</small></a>
         </div>
       </div>
@@ -6669,7 +6671,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
               <span class="needs-card-title">اطلب صيدلي بديل</span>
               <span class="needs-card-desc">حد غاب؟ الصيادلة المتاحين في محافظتك يوصلهم إشعار فورًا.</span>
             </button>
-            <button class="needs-card" onclick="startNewMedicineSwap()">
+            <button class="needs-card" data-feature="swaps" onclick="startNewMedicineSwap()">
               <span class="needs-card-emoji">🔄</span>
               <span class="needs-card-title">نير إكسباير وتبادل</span>
               <span class="needs-card-desc">اعرض دواء نير إكسباير بخصم، أو اطلب علبة محتاجها من صيادلة محافظتك.</span>
@@ -6919,7 +6921,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
   <button data-nav="jobs" onclick="goRoleBrowse()"><span>💼</span><b data-i18n="nav_jobs">وظائف</b></button>
   <button data-nav="pharmacists" onclick="go('pharmacists')"><span>💊</span><b data-i18n="nav_pharmacists">صيادلة</b></button>
   <button data-nav="pharmacy-sales" onclick="go('pharmacy-sales')"><span>🏪</span><b>بيع وإيجار</b></button>
-  <button data-nav="medicine-swaps" onclick="go('medicine-swaps')"><span>🔄</span><b>تبادل</b></button>
+  <button data-nav="medicine-swaps" data-feature="swaps" onclick="go('medicine-swaps')"><span>🔄</span><b>تبادل</b></button>
   <button data-nav="chats" onclick="goChats()"><span style="position:relative;width:auto !important">💬<i class="nav-badge" id="chatNavBadge" hidden>0</i></span><b>رسايل</b></button>
   <button data-nav="dashboard" onclick="goDashboard()"><span>☰</span><b data-i18n="nav_dashboard">حسابي</b></button>
 </nav>
@@ -8381,7 +8383,11 @@ function fillGovSelects(){
   });
 }
 
+// Medicine swaps are paused (hidden) for the Google Play review. To bring them back:
+// set SWAPS_ENABLED = true and delete the [data-feature="swaps"] CSS rule.
+const SWAPS_ENABLED = false;
 function go(view, param){
+  if (!SWAPS_ENABLED && ['medicine-swaps','medicine-swap','post-medicine-swap'].includes(view)) view = 'home';
   if (view === 'forgot-password') setTimeout(fpRestore, 0);
   // Unified registration: any old link to register-pharmacy goes to the single register form
   if (view === 'register-pharmacy') view = 'register-pharmacist';
