@@ -5406,6 +5406,25 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
   .hdr-nav button{font-size:13px;padding:8px 7px}
   .install-header-btn{display:none !important}
 }
+/* ===== UX pass (v77) ===== */
+.hub-job-body .meta{display:block}
+.hub-job-go{flex:0 0 auto}
+.chat-chip{background:var(--sea);color:#fff;border-color:var(--sea)}
+.job-footer>.chat-chip + .share-chip{margin-inline-start:0}
+.job-footer>.chat-chip{margin-inline-start:auto}
+html.in-app .install-header-btn,html.in-app .install-only{display:none !important}
+@media (display-mode: standalone){.install-header-btn,.install-only{display:none !important}}
+@media (max-width:899px){
+  .site-header{padding:6px 10px}
+  .header-inner{flex-wrap:nowrap;gap:6px}
+  .header-actions{flex-wrap:nowrap;gap:5px;margin-inline-start:auto}
+  .brand-mark{width:32px;height:32px}
+  .brand-name{font-size:15px}
+  .install-header-btn{padding:6px 8px;font-size:0;gap:0;min-height:32px}
+  .install-header-btn span{font-size:15px}
+  .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
+  .notify-bell,.chat-btn{width:32px;height:32px}
+}
 /* ===== Chat (v76) ===== */
 .chat-btn{position:relative;display:none;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;background:var(--cream);border:1px solid var(--line);cursor:pointer;flex-shrink:0;font-size:15px;line-height:1;transition:transform .15s ease,border-color .15s ease}
 body.auth-state-user.auth-ready .chat-btn{display:inline-flex}
@@ -5433,7 +5452,7 @@ body.auth-state-user.auth-ready .chat-btn{display:inline-flex}
 .chat-vf{font-size:12px}
 .chat-empty{text-align:center;color:var(--mute);padding:40px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .chat-empty p{margin:0;max-width:360px}
-.chat-thread{display:flex;flex-direction:column;height:calc(100dvh - 215px);min-height:420px;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.chat-thread{display:flex;flex-direction:column;height:calc(100dvh - 170px);min-height:420px;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .chat-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--cream)}
 .chat-head .chat-av{width:36px;height:36px}
 .chat-head-name{flex:1;min-width:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5449,7 +5468,8 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
 .chat-msg.me .chat-bubble{background:var(--sea);color:#fff;border-start-start-radius:4px}
 .chat-msg.them .chat-bubble{background:#fff;color:var(--ink);border-start-end-radius:4px}
 .chat-msg-time{display:block;font-size:10.5px;opacity:.7;margin-top:3px;text-align:end}
-.chat-tick.seen{color:#7fe0ff}
+.chat-tick{letter-spacing:-2px;font-weight:900}
+.chat-tick.seen{color:#4fd1ff}
 .chat-form{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--line);background:#fff}
 .chat-form textarea{flex:1;resize:none;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px}
 .chat-form button{border:0;background:var(--terra);color:#fff;border-radius:14px;padding:0 18px;height:44px;font:inherit;font-weight:900;cursor:pointer}
@@ -5463,6 +5483,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
 <body>
 <div class="app">
 
+<script>try{if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone||(document.referrer||'').indexOf('android-app://')===0){document.documentElement.classList.add('in-app');try{sessionStorage.setItem('ck_in_app','1')}catch(e){}}else if(sessionStorage.getItem('ck_in_app')==='1'){document.documentElement.classList.add('in-app')}}catch(e){}</script>
 <header class="site-header">
   <div class="header-inner">
     <div class="brand" onclick="go('home')">
@@ -5480,7 +5501,7 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
       <button type="button" onclick="go('relief')">🚨 شيفت بديل</button>
     </nav>
     <div class="header-actions">
-      <a class="install-header-btn" href="install.html?v=60" data-i18n="install_app_btn"><span>📲</span> تثبيت التطبيق</a>
+      <a class="install-header-btn" href="install.html?v=60" aria-label="تثبيت التطبيق" title="تثبيت التطبيق"><span>📲</span> تثبيت التطبيق</a>
       <button class="share-btn" type="button" onclick="shareSite()" aria-label="شارك الموقع" title="شارك CareerK">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
           <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/>
@@ -9169,7 +9190,7 @@ async function loadJobs(){
   // keeps the response snappy even when many jobs are in the DB.
   const jobCols = 'id,title,description,requirements,governorate,city,shift_type,min_experience,salary_min,salary_max,needs_registered_manager,is_active,created_at,view_count';
   let q = sb.from('jobs')
-    .select(jobCols + ', pharmacies(name, whatsapp)')
+    .select(jobCols + ', pharmacies(name, whatsapp, user_id)')
     .eq('is_active', true)
     .order('created_at', { ascending: false });
   if (state.filters.gov) q = q.eq('governorate', state.filters.gov);
@@ -9234,6 +9255,7 @@ function jobCardHTML(j){
     ${j.description ? '<p class="job-excerpt">'+escapeHTML(j.description)+'</p>':''}
     <div class="job-footer">
       ${waButtonHTML(j.pharmacies?.whatsapp, L('contact_pharmacy_prefill').replace('{title}', j.title), 'job', j.id)}
+      ${chatChipHTML(j.pharmacies?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤 مشاركة</button>
     </div>
   </div>`;
@@ -9269,7 +9291,7 @@ async function loadPharmacySales(){
   const list = $('salesList');
   if (list) list.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
   let q = sb.from('pharmacy_sales')
-    .select('*, pharmacies(name)')
+    .select('*, pharmacies(name, user_id)')
     .eq('is_active', true)
     .order('created_at', { ascending: false });
   if (state.salesFilters.gov) q = q.eq('governorate', state.salesFilters.gov);
@@ -9346,6 +9368,7 @@ function saleCardHTML(sale){
     ${sale.description ? '<p class="job-excerpt">'+escapeHTML(sale.description)+'</p>' : ''}
     <div class="job-footer">
       ${waButtonHTML(sale.whatsapp || sale.pharmacies?.whatsapp, L('sale_contact_prefill').replace('{title}', sale.title), 'pharmacy-sale', sale.id)}
+      ${chatChipHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤 مشاركة</button>
     </div>
   </div>`;
@@ -9467,7 +9490,7 @@ async function submitPostSale(e){
 async function loadMySaleListings(){
   const listEl = $('myJobsList');
   listEl.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
-  const { data, error } = await sb.from('pharmacy_sales').select('*, pharmacies(name, whatsapp)').eq('pharmacy_id', state.profile.data.id).order('created_at', { ascending:false });
+  const { data, error } = await sb.from('pharmacy_sales').select('*, pharmacies(name, whatsapp, user_id)').eq('pharmacy_id', state.profile.data.id).order('created_at', { ascending:false });
   if (error){
     listEl.innerHTML = missingTableError(error)
       ? `<div class="empty-state"><div class="empty-state-title">${L('no_my_sales_title')}</div><div class="empty-state-sub">${L('no_my_sales_sub')}</div></div>`
@@ -9543,7 +9566,7 @@ async function loadPharmacistMySales(){
     return;
   }
   const { data, error } = await sb.from('pharmacy_sales')
-    .select('*, pharmacies(name, whatsapp)')
+    .select('*, pharmacies(name, whatsapp, user_id)')
     .eq('pharmacy_id', pharmacyId)
     .order('created_at', { ascending: false });
   if (error && !missingTableError(error)){
@@ -10808,7 +10831,7 @@ async function loadPharmacistSavedJobsSection(){
   container.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
   try {
     const { data, error } = await sb.from('saved_jobs')
-      .select('job_id, jobs(*, pharmacies(name))')
+      .select('job_id, jobs(*, pharmacies(name, user_id))')
       .eq('pharmacist_id', state.profile.data.id);
     if (error) throw error;
     const jobs = (data || []).map(r => r.jobs).filter(Boolean);
@@ -11633,6 +11656,12 @@ async function chatInit(){
           if (state.view === 'chats') chatLoadInbox();
         }
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'sender_id=eq.' + state.user.id }, (payload) => {
+        // The other side opened the chat -> turn my ✓ into ✓✓ right away.
+        const m = payload?.new; if (!m || !m.read_at) return;
+        const mine = state.chat.msgs.find(x => x.id === m.id);
+        if (mine && !mine.read_at){ mine.read_at = m.read_at; if (state.view === 'chat') chatRenderMsgs(true); }
+      })
       .subscribe();
   } catch(err){ console.warn('[chat realtime]', err); }
 }
@@ -11779,7 +11808,7 @@ async function chatOpenThread(param){
       if (canSend) setTimeout(() => $('chatInput')?.focus(), 150);
     }
     // Safety net if realtime is blocked on this network: poll every 20 s while the thread is open.
-    state.chat.poll = setInterval(() => { if (state.view === 'chat') chatFetchMsgs(a, b, admin, true); else clearInterval(state.chat.poll); }, 20000);
+    state.chat.poll = setInterval(() => { if (state.view === 'chat') chatFetchMsgs(a, b, admin, true).catch(() => {}); else clearInterval(state.chat.poll); }, 7000);
   } catch(err){
     console.warn('[chat thread]', err);
     list.innerHTML = '<div class="chat-empty">مش قادرين نفتح المحادثة دلوقتي.</div>';
@@ -11792,17 +11821,20 @@ async function chatFetchMsgs(a, b, admin, quiet){
     .order('created_at', { ascending: true }).limit(300);
   if (error) throw error;
   const rows = data || [];
-  if (quiet && rows.length === state.chat.msgs.length) return;
+  const readN = r => r.filter(m => m.read_at).length;
+  if (quiet && rows.length === state.chat.msgs.length && readN(rows) === readN(state.chat.msgs)) return;
+  const sameLen = rows.length === state.chat.msgs.length;
   state.chat.msgs = rows;
   state.chat.viewer = a;
-  chatRenderMsgs();
+  chatRenderMsgs(quiet && sameLen);
   if (quiet && !admin && rows.some(m => m.receiver_id === state.user.id && !m.read_at)){
     sb.rpc('chat_mark_read', { p_other: b }).then(() => chatRefreshUnread());
   }
 }
 
-function chatRenderMsgs(){
+function chatRenderMsgs(keepScroll){
   const list = $('chatThreadList'); if (!list) return;
+  const prevTop = list.scrollTop;
   const me = state.chat.viewer || state.user?.id;
   if (!state.chat.msgs.length){
     list.innerHTML = `<div class="chat-empty">ابدأ المحادثة 👋<br><small>اكتب رسالتك تحت واضغط إرسال.</small></div>`;
@@ -11817,7 +11849,7 @@ function chatRenderMsgs(){
     const tick = mine && !state.chat.adminMode ? (m.read_at ? ' <span class="chat-tick seen">✓✓</span>' : ' <span class="chat-tick">✓</span>') : '';
     return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}"><div class="chat-bubble">${escapeHTML(m.body).replace(/\n/g, '<br>')}<span class="chat-msg-time">${chatTime(m.created_at)}${tick}</span></div></div>`;
   }).join('');
-  list.scrollTop = list.scrollHeight;
+  list.scrollTop = keepScroll ? prevTop : list.scrollHeight;
 }
 function chatPushMsg(m){
   if (state.chat.msgs.some(x => x.id === m.id)) return;
@@ -11859,6 +11891,10 @@ function chatInputKey(e){
 function chatBtnHTML(userId, context){
   if (!userId) return '';
   return `<button class="chat-start-btn" type="button" data-u="${escapeAttr(userId)}" data-c="${escapeAttr(context || '')}" onclick="openChatWith(this.dataset.u,this.dataset.c,event)">💬 راسله على CareerK</button>`;
+}
+function chatChipHTML(userId, context){
+  if (!userId || (state.user && state.user.id === userId)) return '';
+  return `<button class="share-chip chat-chip" type="button" data-u="${escapeAttr(userId)}" data-c="${escapeAttr(context || '')}" onclick="openChatWith(this.dataset.u,this.dataset.c,event)">💬 شات</button>`;
 }
 // =================== end chat ===================
 
