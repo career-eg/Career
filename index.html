@@ -5456,6 +5456,10 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
+/* ===== Team badge (v81) ===== */
+.team-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#1b4fa8;border:1px solid #bcd3f7;font:900 11px/1.6 var(--sans-ar);white-space:nowrap;vertical-align:middle}
+.team-badge.admin{background:var(--sea);color:#fff;border-color:var(--sea)}
+.chat-head-name .team-badge,.chat-row-name .team-badge{font-size:10px;padding:1px 6px}
 /* ===== Polish (v80) — tighter phone layout ===== */
 @media (max-width:520px){
   .view{padding:10px}
@@ -7773,7 +7777,31 @@ function timeAgo(iso){
 }
 
 function verifiedBadgeHTML(x){
-  return x?.is_verified ? '<span class="verified-badge">✅ موثق</span>' : '';
+  return (x?.is_verified ? '<span class="verified-badge">✅ موثق</span>' : '') + teamBadgeHTML(x?.user_id);
+}
+// "CareerK team" badge — shows members who is the admin / a helper, so a
+// message from the team is recognisable. Roles come from careerk_team().
+function teamBadgeByRole(role){
+  if (role === 'admin') return '<span class="team-badge admin" title="إدارة CareerK">🛡️ إدارة CareerK</span>';
+  if (role === 'helper') return '<span class="team-badge" title="من فريق CareerK">🤝 فريق CareerK</span>';
+  return '';
+}
+function teamBadgeHTML(userId){
+  return userId && state.team ? teamBadgeByRole(state.team[userId]) : '';
+}
+async function loadTeam(){
+  try {
+    const { data, error } = await sb.rpc('careerk_team');
+    if (error) throw error;
+    const had = !!state.team;
+    state.team = {};
+    (data || []).forEach(r => { state.team[r.user_id] = r.role; });
+    // Lists that rendered before the team arrived: paint them again once.
+    if (!had && Object.keys(state.team).length){
+      if (state.view === 'pharmacists') loadPharmacists();
+      if (state.view === 'home') loadHomeHub();
+    }
+  } catch(err){ state.team = state.team || {}; }
 }
 
 function verificationStatusHTML(p){
@@ -8634,7 +8662,7 @@ function hubPharmCard(p){
     ${avatarBoxHTML(p.full_name, p.avatar_url, 'hub-pc-av pharm-avatar')}
     <b>${escapeHTML(withDoctorPrefix(p.full_name || ''))}</b>
     <span class="loc">📍 ${escapeHTML(gov(p.governorate) || '')} · ${exp}</span>
-    ${p.is_verified ? '<span class="vf">✅ موثّق</span>' : ''}
+    ${p.is_verified ? '<span class="vf">✅ موثّق</span>' : ''}${teamBadgeHTML(p.user_id)}
     ${hubAvail(p) ? `<span class="tg">${hubAvail(p)}</span>` : ''}
   </button>`;
 }
@@ -8661,7 +8689,7 @@ async function loadHomeHub(){
   const avail = 'looking_for_work.eq.true,available_manager_registration.eq.true,available_owner_registration.eq.true,available_for_training.eq.true';
   try {
     const [ph, ver, jb, allPh] = await Promise.all([
-      sb.from('pharmacists').select('id,full_name,governorate,avatar_url,years_experience,is_verified,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,created_at', { count:'exact' }).or(avail).order('is_verified', { ascending:false }).order('created_at', { ascending:false }).limit(40),
+      sb.from('pharmacists').select('id,user_id,full_name,governorate,avatar_url,years_experience,is_verified,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,created_at', { count:'exact' }).or(avail).order('is_verified', { ascending:false }).order('created_at', { ascending:false }).limit(40),
       sb.from('pharmacists').select('id', { count:'exact', head:true }).eq('is_verified', true),
       sb.from('jobs').select('id,title,governorate,city,shift_type,salary_min,salary_max,created_at,pharmacies(name)', { count:'exact' }).eq('is_active', true).order('created_at', { ascending:false }).limit(4),
       sb.from('pharmacists').select('id', { count:'exact', head:true })
@@ -11513,6 +11541,7 @@ async function removeMyPhoto(){
 async function init(){
   $('footYear').textContent = new Date().getFullYear();
   applyLang();
+  loadTeam();
   bindShiftChips('#rs_shifts');
   bindVerificationOptions();
   bindAllCityAutocompletes();
@@ -11898,7 +11927,7 @@ function chatAvatar(card){
 function chatName(card){
   const n = escapeHTML(card?.name || 'عضو CareerK');
   const pre = card?.role === 'pharmacist' ? 'د. ' : '';
-  return pre + n + (card?.verified ? ' <span class="chat-vf">✅</span>' : '');
+  return pre + n + (card?.verified ? ' <span class="chat-vf">✅</span>' : '') + (card?.team ? ' ' + teamBadgeByRole(card.team) : '');
 }
 
 // Entry point from any "راسله" button. targetUserId = auth user id of the other member.
