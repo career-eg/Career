@@ -10256,7 +10256,7 @@ function pharmacistCardHTML(p){
         <h3 class="pc-name">${escapeHTML(withDoctorPrefix(p.full_name))}</h3>
         <div class="pc-sub">📍 ${location} <b>·</b> ${exp}</div>
       </div>
-      ${verified ? '<span class="pc-ver">✅ موثّق</span>' : ''}
+      ${verified ? '<span class="pc-ver">✅ موثّق</span>' : ''}${teamBadgeHTML(p.user_id)}
     </div>
     ${tags ? `<div class="pc-tags">${tags}</div>` : ''}
     ${p.bio ? '<p class="pc-bio">' + escapeHTML(p.bio) + '</p>' : ''}
