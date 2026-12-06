@@ -8486,7 +8486,7 @@ function go(view, param){
   // no-ops (same view again) and cap the stack so it doesn't grow unbounded.
   if (state.view && state.view !== view){
     state.navStack = state.navStack || [];
-    state.navStack.push({ view: state.view, ts: Date.now() });
+    state.navStack.push({ view: state.view, param: state.viewParam || null, ts: Date.now() });
     if (state.navStack.length > 30) state.navStack.shift();
   }
 
@@ -8494,6 +8494,8 @@ function go(view, param){
   const target = document.querySelector('.view[data-view="'+view+'"]');
   if (target) target.hidden = false;
   state.view = view;
+  state.viewParam = param || null;
+  ckHistoryPush(view, param);
   // Persist the view so a page refresh returns the user here (except for auth-flow pages).
   try {
     const dontPersist = new Set(['login', 'register-pharmacist', 'register-pharmacy', 'forgot-password']);
@@ -10864,15 +10866,91 @@ const ROOT_VIEWS = new Set([
   'dash', 'dash-pharmacist', 'dash-pharmacy'
 ]);
 
+// ===== Phone back button / back swipe (Android gesture or the 3-button bar) =====
+// Every in-app page change adds a history entry, so the system "back" goes one
+// step back inside CareerK instead of closing the app. Open sheets/popups close
+// first. On a main tab, back once shows a hint; back again within 2s exits.
+let ckHistRestoring = false, ckExitArmed = 0;
+function ckHistEntry(depth){ return { ck: 1, view: state.view, param: state.viewParam || null, depth }; }
+function ckHistoryPush(view, param){
+  if (ckHistRestoring) return;
+  try {
+    const cur = history.state;
+    if (!cur || !cur.ck){
+      // First page of the session: put a "guard" entry under it so the first
+      // back press stays inside CareerK and we can decide what to do.
+      history.replaceState({ ck: 1, guard: 1 }, '');
+      history.pushState({ ck: 1, view, param: param || null, depth: 0 }, '');
+      return;
+    }
+    if (!cur.guard && cur.view === view && (cur.param || null) === (param || null)) return;
+    history.pushState({ ck: 1, view, param: param || null, depth: (cur.depth || 0) + 1 }, '');
+  } catch(_){}
+}
+function ckCloseTopOverlay(){
+  const rb = document.getElementById('rbSheet');
+  if (rb){ rb.remove(); return true; }
+  const sh = document.getElementById('shareSheet');
+  if (sh && sh.classList.contains('show')){ sh.classList.remove('show'); return true; }
+  const gate = document.getElementById('contactGate');
+  if (gate && gate.style.display && gate.style.display !== 'none'){ gate.style.display = 'none'; return true; }
+  const np = document.getElementById('notifyPanel');
+  if (np && !np.hidden){ closeNotifyPanel(); return true; }
+  const um = document.getElementById('userDropdown');
+  if (um && um.classList.contains('show')){ closeUserMenu(); return true; }
+  return false;
+}
+window.addEventListener('popstate', (e) => {
+  const st = e.state || {};
+  const restay = () => { try { history.pushState(ckHistEntry((st.depth || 0) + (st.guard ? 0 : 1)), ''); } catch(_){} };
+  // 1) A popup is open → close it and stay on the same page.
+  if (ckCloseTopOverlay()){ restay(); return; }
+  // 2) On a main tab (jobs, pharmacists, …) back goes to the home tab, like other Android apps.
+  const homeView = state.user ? 'dash' : 'home';
+  if (state.view && ROOT_VIEWS.has(state.view) && state.view !== homeView && state.view !== 'home'){
+    ckHistRestoring = true;
+    try { go(homeView); } finally { ckHistRestoring = false; }
+    try { history.pushState(ckHistEntry(0), ''); } catch(_){}
+    return;
+  }
+  // 3) Normal back inside the app → previous page.
+  if (st.ck && !st.guard && st.view && !(state.view && ROOT_VIEWS.has(state.view))){
+    ckHistRestoring = true;
+    try {
+      const saved = state.navStack || []; state.navStack = [];
+      go(st.view, st.param || undefined);
+      state.navStack = saved.slice(0, -1);
+    } finally { ckHistRestoring = false; }
+    return;
+  }
+  // 4) Reached the bottom: from a sub-page go to the main page; on the main
+  //    page, back once shows a hint and back again (within 2 s) closes the app.
+  if (state.view && !ROOT_VIEWS.has(state.view)){
+    ckHistRestoring = true;
+    try { go(state.user ? 'dash' : 'home'); } finally { ckHistRestoring = false; }
+    try { history.pushState(ckHistEntry(0), ''); } catch(_){}
+    return;
+  }
+  if (Date.now() - ckExitArmed < 2000){ history.back(); return; }
+  ckExitArmed = Date.now();
+  try { history.pushState(ckHistEntry(0), ''); } catch(_){}
+  toast('اضغط رجوع تاني للخروج');
+});
+
 function goBack(){
+  if (history.state && history.state.ck && !history.state.guard){ history.back(); return; }
+  return goBackInApp();
+}
+function goBackInApp(){
   const stack = state.navStack || [];
   // Prefer the last non-root view in the stack — if the user was deep in a form
   // (e.g. post-job → login → back), we don't want back to bounce them to login.
-  let target = null;
+  let target = null, candidateParam;
   while (stack.length){
     const candidate = stack.pop();
     if (candidate && candidate.view !== state.view){
       target = candidate.view;
+      candidateParam = candidate.param || undefined;
       break;
     }
   }
@@ -10881,7 +10959,7 @@ function goBack(){
     // the stack again. Save-and-restore avoids a "back → forward" ping-pong.
     const savedStack = state.navStack;
     state.navStack = [];
-    go(target);
+    go(target, candidateParam);
     state.navStack = savedStack;
   } else {
     // No history — send them to their default landing view.
@@ -11900,7 +11978,7 @@ async function chatOpenThread(param){
     const canProfile = !admin && cb.data?.profile_id && cb.data?.role === 'pharmacist';
     const profileBtn = '';
     const openProfile = canProfile ? ` role="button" tabindex="0" onclick="go('pharmacist','${cb.data.profile_id}')" style="cursor:pointer"` : '';
-    head.innerHTML = `<button type="button" class="chat-back" onclick="goChats()" aria-label="رجوع">→</button>
+    head.innerHTML = `<button type="button" class="chat-back" onclick="goBack()" aria-label="رجوع">→</button>
       <div class="chat-head-who"${openProfile}>${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}${canProfile ? '<small>اضغط لعرض البروفايل</small>' : ''}</div></div>${profileBtn}${admin ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
     await chatFetchMsgs(a, b, admin);
     if (!admin){
