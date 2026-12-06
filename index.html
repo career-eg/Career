@@ -5526,6 +5526,23 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
 .chat-gate{padding:14px;text-align:center;background:var(--terra-soft);border-top:1px solid var(--line);font-size:13.5px}
 .chat-gate button{margin-top:8px}
 @media (min-width:760px){.chat-thread{height:calc(100dvh - 150px)}}
+/* simpler chat (v79) */
+.chat-head-who{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.chat-head-name small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.chat-head .rb-head{padding:6px 9px}
+.chat-form{align-items:center}
+.chat-form textarea{border-radius:22px;min-height:44px;padding:11px 16px}
+#chatSendBtn{width:46px;height:46px;padding:0;border-radius:50%;font-size:20px;line-height:46px;transform:scaleX(-1);flex:0 0 46px}
+html[dir="ltr"] #chatSendBtn{transform:none}
+@media (max-width:899px){
+  body:has(#view-chat:not([hidden])) .site-header,
+  body:has(#view-chat:not([hidden])) .mobile-nav{display:none !important}
+  body:has(#view-chat:not([hidden])) main{padding:0 !important;margin:0 !important}
+  #view-chat .chat-wrap{padding:0;max-width:none}
+  #view-chat .chat-thread{position:fixed;inset:0;z-index:900;height:auto;min-height:0;border:0;border-radius:0}
+  #view-chat .chat-head{padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+  #view-chat .chat-form{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -6949,10 +6966,9 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
           <button type="button" class="chat-start-btn sm" onclick="openContactGate('verify')">وثّق حسابي</button>
         </div>
         <form class="chat-form" id="chatForm" onsubmit="chatSend(event)" hidden>
-          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="اكتب رسالتك…" onkeydown="chatInputKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
-          <button type="submit" id="chatSendBtn">إرسال</button>
+          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="اكتب رسالة…" onkeydown="chatInputKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
+          <button type="submit" id="chatSendBtn" aria-label="إرسال">➤</button>
         </form>
-        <div class="chat-note">الرسايل بتوصل للعضو على CareerK. ممنوع الإساءة أو السبام — الإدارة ممكن تراجع المحادثات لحماية الأعضاء.</div>
       </div>
     </div>
   </section>
@@ -11881,10 +11897,11 @@ async function chatOpenThread(param){
       sb.rpc('chat_member_card', { p_uid: b })
     ]);
     state.chat.otherCard = cb.data;
-    const profileBtn = (!admin && cb.data?.profile_id && cb.data?.role === 'pharmacist')
-      ? `<button type="button" class="chat-head-link" onclick="go('pharmacist','${cb.data.profile_id}')">البروفايل</button>` : '';
+    const canProfile = !admin && cb.data?.profile_id && cb.data?.role === 'pharmacist';
+    const profileBtn = '';
+    const openProfile = canProfile ? ` role="button" tabindex="0" onclick="go('pharmacist','${cb.data.profile_id}')" style="cursor:pointer"` : '';
     head.innerHTML = `<button type="button" class="chat-back" onclick="goChats()" aria-label="رجوع">→</button>
-      ${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}</div>${profileBtn}${admin ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
+      <div class="chat-head-who"${openProfile}>${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}${canProfile ? '<small>اضغط لعرض البروفايل</small>' : ''}</div></div>${profileBtn}${admin ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
     await chatFetchMsgs(a, b, admin);
     if (!admin){
       const hasOld = state.chat.msgs.length > 0;
@@ -11932,7 +11949,7 @@ function chatRenderMsgs(keepScroll){
   const prevTop = list.scrollTop;
   const me = state.chat.viewer || state.user?.id;
   if (!state.chat.msgs.length){
-    list.innerHTML = `<div class="chat-empty">ابدأ المحادثة 👋<br><small>اكتب رسالتك تحت واضغط إرسال.</small></div>`;
+    list.innerHTML = `<div class="chat-empty">ابدأ المحادثة 👋<br><small>اكتب رسالتك تحت واضغط ➤</small><br><small style="opacity:.7">🔒 ممنوع الإساءة أو السبام — الإدارة ممكن تراجع المحادثات لحماية الأعضاء.</small></div>`;
     return;
   }
   let lastDay = '';
