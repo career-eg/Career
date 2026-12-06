@@ -5456,6 +5456,18 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
+/* ===== Polish (v80) — tighter phone layout ===== */
+@media (max-width:520px){
+  .view{padding:10px}
+  .hub{padding-inline:0}
+  .detail-back{display:none}
+  .hub-seg button{white-space:nowrap;font-size:12.5px;padding:11px 4px}
+  .hub-search input{font-size:14px}
+  .hub-search button{padding:11px 14px}
+  .job-footer>.job-view-btn{white-space:nowrap;text-align:center;justify-content:center}
+  .job-footer .wa-x{display:none}
+  .job-footer .share-chip{padding:8px 9px;flex:0 0 auto}
+}
 /* ===== UX pass (v78) ===== */
 body.auth-state-user.auth-ready .guest-only{display:none !important}
 body:not(.auth-state-user) .mobile-nav button[data-nav="chats"],body:not(.auth-ready) .mobile-nav button[data-nav="chats"]{display:none !important}
@@ -8399,7 +8411,7 @@ function waButtonHTML(number, message, fallbackView, fallbackId){
     // the user passes the gate.
     const safeNumber = escapeAttr(number || '');
     const safeMsg = escapeAttr(message || '');
-    return `<button class="job-view-btn wa-direct-btn" type="button" data-wa="${safeNumber}" data-msg="${safeMsg}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')} →</button>`;
+    return `<button class="job-view-btn wa-direct-btn" type="button" data-wa="${safeNumber}" data-msg="${safeMsg}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">واتساب<span class="wa-x"> مباشر →</span></button>`;
   }
   return `<button class="job-view-btn" onclick="event.stopPropagation();go('${fallbackView}','${fallbackId}')">${L('description_lbl')} →</button>`;
 }
