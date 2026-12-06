@@ -9395,7 +9395,6 @@ function jobCardHTML(j){
       ${waButtonHTML(j.pharmacies?.whatsapp, L('contact_pharmacy_prefill').replace('{title}', j.title), 'job', j.id)}
       ${chatChipHTML(j.pharmacies?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
-      ${reportChipHTML('job', j.id, j.pharmacies?.user_id, j.title)}
     </div>
   </div>`;
 }
@@ -9510,7 +9509,6 @@ function saleCardHTML(sale){
       ${waButtonHTML(sale.whatsapp || sale.pharmacies?.whatsapp, L('sale_contact_prefill').replace('{title}', sale.title), 'pharmacy-sale', sale.id)}
       ${chatChipHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
-      ${reportChipHTML('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id, sale.title)}
     </div>
   </div>`;
 }
@@ -10263,7 +10261,6 @@ function pharmacistCardHTML(p){
     <div class="pc-foot" onclick="event.stopPropagation()">
       ${waButtonHTML(p.whatsapp, L('contact_pharmacist_prefill'), 'pharmacist', p.id)}
       ${p.user_id ? `<button type="button" class="pc-more pc-chat" data-u="${escapeAttr(p.user_id)}" onclick="openChatWith(this.dataset.u,'',event)">💬 شات</button>` : `<button type="button" class="pc-more" onclick="go('pharmacist','${p.id}')">البروفايل ←</button>`}
-      ${reportChipHTML('pharmacist', p.id, p.user_id, p.full_name)}
     </div>
   </div>`;
 }
