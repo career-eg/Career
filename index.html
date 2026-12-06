@@ -6977,6 +6977,9 @@ html[dir="ltr"] #chatSendBtn{transform:none}
           🚫 انت حاظر العضو ده — مش هتوصلك رسايل منه ومش هتقدر تبعتله.<br>
           <button type="button" class="chat-start-btn sm" onclick="toggleBlock(state.chat.other,false)">إلغاء الحظر</button>
         </div>
+        <div class="chat-gate" id="chatCantNote" hidden>
+          🚫 مش متاح تبعت رسايل للعضو ده.
+        </div>
         <div class="chat-gate" id="chatGateNote" hidden>
           🔒 بدء محادثة جديدة متاح للحسابات الموثّقة ✅ بس.<br>
           <button type="button" class="chat-start-btn sm" onclick="openContactGate('verify')">وثّق حسابي</button>
@@ -12009,6 +12012,7 @@ async function chatOpenThread(param){
   $('chatAdminNote').hidden = !admin;
   $('chatGateNote').hidden = true;
   $('chatBlockNote').hidden = true;
+  $('chatCantNote').hidden = true;
   try {
     const [ca, cb] = await Promise.all([
       admin ? sb.rpc('chat_member_card', { p_uid: a }) : Promise.resolve({ data: null }),
@@ -12033,7 +12037,10 @@ async function chatOpenThread(param){
       try { const { data } = await sb.rpc('chat_can_send', { p_to: b }); canSend = data !== false; } catch(_){}
       const iBlocked = isBlockedUser(b);
       $('chatBlockNote').hidden = !iBlocked;
-      gateEl.hidden = canSend || iBlocked;
+      // Verified member (or the other side already wrote) who still can't send = blocked, not "unverified".
+      const cant = !canSend && !iBlocked && chatLooksBlocked(b);
+      $('chatCantNote').hidden = !cant;
+      gateEl.hidden = canSend || iBlocked || cant;
       form.hidden = !canSend;
       if (canSend) setTimeout(() => $('chatInput')?.focus(), 150);
     }
@@ -12109,9 +12116,15 @@ async function chatSend(ev){
     else if (/chat_new_limit/.test(msg)) toast('وصلت لحد المحادثات الجديدة النهارده (15). كمّل بكرة.', 'error');
     else if (/row-level security|violates/i.test(msg)){
       // Not verified and the other side never wrote to them first.
-      openContactGate(state.user ? 'verify' : 'register');
+      if (isBlockedUser(state.chat.other)) toast('🚫 انت حاظر العضو ده — الغي الحظر الأول عشان تبعتله.', 'error');
+      else if (chatLooksBlocked(state.chat.other)) toast('🚫 مش متاح تبعت رسايل للعضو ده.', 'error');
+      else openContactGate(state.user ? 'verify' : 'register');
     } else toast('الرسالة ما اتبعتتش — جرّب تاني.', 'error');
   } finally { btn.disabled = false; inp.focus(); }
+}
+function chatLooksBlocked(other){
+  const unverified = state.profile?.role === 'pharmacist' && state.profile?.data?.is_verified !== true;
+  return !unverified || (state.chat.msgs || []).some(m => m.sender_id === other);
 }
 function chatInputKey(e){
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(min-width: 760px)').matches){
