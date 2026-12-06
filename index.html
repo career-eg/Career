@@ -8503,7 +8503,9 @@ function go(view, param){
   }
 
   document.querySelectorAll('.view').forEach(v => v.hidden = true);
-  const target = document.querySelector('.view[data-view="'+view+'"]');
+  let target = document.querySelector('.view[data-view="'+view+'"]');
+  // Safety net: an unknown page name must never leave a blank screen.
+  if (!target){ view = 'home'; param = undefined; target = document.querySelector('.view[data-view="home"]'); }
   if (target) target.hidden = false;
   state.view = view;
   state.viewParam = param || null;
@@ -10918,7 +10920,7 @@ window.addEventListener('popstate', (e) => {
   // 1) A popup is open → close it and stay on the same page.
   if (ckCloseTopOverlay()){ restay(); return; }
   // 2) On a main tab (jobs, pharmacists, …) back goes to the home tab, like other Android apps.
-  const homeView = state.user ? 'dash' : 'home';
+  const homeView = 'home';
   if (state.view && ROOT_VIEWS.has(state.view) && state.view !== homeView && state.view !== 'home'){
     ckHistRestoring = true;
     try { go(homeView); } finally { ckHistRestoring = false; }
@@ -10939,7 +10941,7 @@ window.addEventListener('popstate', (e) => {
   //    page, back once shows a hint and back again (within 2 s) closes the app.
   if (state.view && !ROOT_VIEWS.has(state.view)){
     ckHistRestoring = true;
-    try { go(state.user ? 'dash' : 'home'); } finally { ckHistRestoring = false; }
+    try { go('home'); } finally { ckHistRestoring = false; }
     try { history.pushState(ckHistEntry(0), ''); } catch(_){}
     return;
   }
@@ -10975,7 +10977,7 @@ function goBackInApp(){
     state.navStack = savedStack;
   } else {
     // No history — send them to their default landing view.
-    go(state.user ? 'dash' : 'home');
+    go('home');
   }
 }
 
