@@ -1,8 +1,15 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "net.careerk.app",
-        "sha256_cert_fingerprints": ["0B:2A:E8:D6:59:AF:D5:AF:85:6F:86:C2:10:D1:02:F0:F7:38:95:17:4D:13:1D:16:6A:27:E7:CE:1F:9E:C5:5A"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.careerk.app",
+      "sha256_cert_fingerprints": [
+        "74:A1:5E:00:A6:5F:C3:F2:73:4F:26:ED:65:B1:E1:40:F0:CC:14:7C:A7:9A:42:BF:C5:78:2A:12:E6:86:EA:76",
+        "0B:2A:E8:D6:59:AF:D5:AF:85:6F:86:C2:10:D1:02:F0:F7:38:95:17:4D:13:1D:16:6A:27:E7:CE:1F:9E:C5:5A"
+      ]
+    }
+  }
+]
