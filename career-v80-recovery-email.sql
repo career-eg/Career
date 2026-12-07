@@ -48,7 +48,8 @@ begin
   delete from private.email_outbox where created_at < now() - interval '1 day';
   insert into private.email_outbox (to_email, kind, code, name) values (p_to, p_kind, p_code, p_name) returning id into v_id;
   perform net.http_post(url := v_url, body := jsonb_build_object('id', v_id),
-                        headers := jsonb_build_object('Content-Type', 'application/json'));
+                        headers := jsonb_build_object('Content-Type', 'application/json'),
+                        timeout_milliseconds := 20000);
 end $$;
 
 -- Edge Function only: take (and delete) one queued mail
