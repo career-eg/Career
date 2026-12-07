@@ -5456,6 +5456,18 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
+/* ===== Recovery e-mail (v85) ===== */
+.re-card{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin:14px 0}
+.re-title{font-weight:800;font-size:15.5px;display:flex;align-items:center;gap:6px}
+.re-sub{font-size:13px;color:#64748b;line-height:1.6;margin:4px 0 10px}
+.re-row{display:flex;gap:8px;flex-wrap:wrap}
+.re-row input{flex:1;min-width:180px;border:1px solid #d7dde3;border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}
+.re-row input:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.re-btn{background:#0f766e;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.re-btn.ghost{background:#f1f5f9;color:#334155}
+.re-btn:disabled{opacity:.55}
+.re-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#ecfdf5;border-radius:12px;padding:10px 12px;font-size:14px}
+.re-err{color:#b91c1c;font-size:13px;margin-top:6px}
 /* ===== Comments (v84) ===== */
 .cm-box{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin-top:14px}
 .cm-head{font-weight:800;font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
@@ -6595,6 +6607,11 @@ html[dir="ltr"] #chatSendBtn{transform:none}
             <div class="fp-account-name">بعتنا كود مكوّن من ٦ أرقام على<br><b class="fpWaShow" dir="ltr"></b></div>
             <div class="fp-account-sub">الكود صالح لمدة ١٠ دقايق</div>
           </div>
+          <div class="fp-account-found" id="fpEmailBanner" hidden>
+            <div class="fp-account-emoji">📧</div>
+            <div class="fp-account-name">بعتنا كود مكوّن من ٦ أرقام على إيميلك<br><b id="fpEmailShow" dir="ltr"></b></div>
+            <div class="fp-account-sub">الكود صالح لمدة ١٥ دقيقة. لو مش لاقيه بُص في الـ Spam أو الرسائل غير المرغوب فيها.</div>
+          </div>
           <div class="fp-account-found" id="fpManualBanner" hidden>
             <div class="fp-account-emoji">✅</div>
             <div class="fp-account-name">طلبك وصل لفريق CareerK<br>هيوصلك كود من ٦ أرقام على واتساب<br><b class="fpWaShow" dir="ltr"></b></div>
@@ -6663,6 +6680,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
     <div id="myJobsList">
       <div class="page-loading"><div class="spinner"></div><div data-i18n="loading">Loading…</div></div>
     </div>
+    <div class="re-card" id="recoveryCardPy" hidden></div>
   </section>
 
   
@@ -6671,6 +6689,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
       <div class="page-loading"><div class="spinner"></div><div data-i18n="loading">Loading…</div></div>
     </div>
     <div class="eg-card" id="engageCard"></div>
+    <div class="re-card" id="recoveryCardPh" hidden></div>
     <div class="needs-hub" id="pharmacistNeedsHub">
 
       <!-- Section 1: Availability toggles (closed by default — opens on demand) -->
@@ -8600,8 +8619,8 @@ function go(view, param){
   if (view === 'chat' && param) { chatOpenThread(param); }
   if (view === 'medicine-swap' && param) { loadMedicineSwapDetail(param); }
   if (view === 'post-medicine-swap') { /* startNewMedicineSwap already set state */ }
-  if (view === 'dash-pharmacy') { renderPharmacyDashboard(); }
-  if (view === 'dash-pharmacist') { renderPharmacistDashboard(); }
+  if (view === 'dash-pharmacy') { renderPharmacyDashboard(); renderRecoveryCard(); }
+  if (view === 'dash-pharmacist') { renderPharmacistDashboard(); renderRecoveryCard(); }
   if (view === 'post-job') { updatePostJobMode(); }
 }
 
@@ -9025,12 +9044,13 @@ function withTimeout(promise, ms, fallback){
 const fpState = { whatsapp:'', raw:'', code:'', delivery:'whatsapp' };
 const FP_ADMIN_WA = '201205409238';
 const FP_STORE_KEY = 'careerk-fp-pending';
-function fpSave(){ try { localStorage.setItem(FP_STORE_KEY, JSON.stringify({ wa:fpState.whatsapp, raw:fpState.raw, delivery:fpState.delivery, ts:Date.now() })); } catch(e){} }
+function fpSave(){ try { localStorage.setItem(FP_STORE_KEY, JSON.stringify({ wa:fpState.whatsapp, raw:fpState.raw, delivery:fpState.delivery, emailHint:fpState.emailHint || '', ts:Date.now() })); } catch(e){} }
 function fpClear(){ try { localStorage.removeItem(FP_STORE_KEY); } catch(e){} }
 function fpShowDelivery(){
-  const manual = fpState.delivery === 'manual';
-  const a = $('fpAutoBanner'), m = $('fpManualBanner'), r = $('fpResendBtn'), n = $('fpNudgeBtn');
-  if (a) a.hidden = manual; if (m) m.hidden = !manual; if (r) r.hidden = manual;
+  const manual = fpState.delivery === 'manual', email = fpState.delivery === 'email';
+  const a = $('fpAutoBanner'), m = $('fpManualBanner'), r = $('fpResendBtn'), n = $('fpNudgeBtn'), em = $('fpEmailBanner');
+  if (a) a.hidden = manual || email; if (m) m.hidden = !manual; if (r) r.hidden = manual;
+  if (em){ em.hidden = !email; const sh = $('fpEmailShow'); if (sh) sh.textContent = fpState.emailHint || ''; }
   if (n){
     n.style.display = manual ? 'block' : 'none';
     n.href = 'https://wa.me/' + FP_ADMIN_WA + '?text=' + encodeURIComponent('CareerK - طلبت كود استعادة كلمة السر ولسه موصلنيش\nرقمي: ' + (fpState.raw || fpState.whatsapp));
@@ -9042,7 +9062,7 @@ function fpRestore(){
   try {
     const saved = JSON.parse(localStorage.getItem(FP_STORE_KEY) || 'null');
     if (!saved || !saved.wa || (Date.now() - saved.ts) > 24*3600*1000){ fpClear(); return; }
-    fpState.whatsapp = saved.wa; fpState.raw = saved.raw || saved.wa; fpState.delivery = saved.delivery || 'whatsapp';
+    fpState.whatsapp = saved.wa; fpState.raw = saved.raw || saved.wa; fpState.delivery = saved.delivery || 'whatsapp'; fpState.emailHint = saved.emailHint || '';
     fpShowDelivery(); fpGoStep(2);
   } catch(e){}
 }
@@ -9084,7 +9104,8 @@ async function requestResetOtp(e, isResend){
     if (error) throw error;
     if (!data || !data.ok){ showInlineError(err, fpErrorMsg(data && data.error)); return; }
     fpState.whatsapp = normalized; fpState.raw = raw;
-    fpState.delivery = data.delivery === 'manual' ? 'manual' : 'whatsapp';
+    fpState.delivery = data.delivery === 'manual' ? 'manual' : data.delivery === 'email' ? 'email' : 'whatsapp';
+    fpState.emailHint = data.email_hint || '';
     fpSave(); fpShowDelivery();
     if (isResend) toast('بعتنا الكود تاني ✅', 'success');
     else { fpGoStep(2); const c = $('fp_code'); if (c) c.focus(); }
@@ -12198,6 +12219,79 @@ const RB_REASONS = [
 ];
 const RB_TYPES = { comment:'تعليق', job:'وظيفة', sale:'إعلان صيدلية', pharmacist:'بروفايل صيدلي', chat:'محادثة', user:'عضو' };
 function rbClose(){ document.getElementById('rbSheet')?.remove(); }
+// ===== Recovery e-mail for password reset (v85) =====
+async function renderRecoveryCard(msg){
+  const box = state.view === 'dash-pharmacy' ? $('recoveryCardPy') : $('recoveryCardPh');
+  if (!box || !state.user) return;
+  if (state.reReady === undefined){
+    try { const { data } = await sb.rpc('email_reset_ready'); state.reReady = data === true; } catch(_){ state.reReady = false; }
+  }
+  if (!state.reReady){ box.hidden = true; return; }
+  let row = null;
+  try { const { data } = await sb.from('recovery_emails').select('email,verified').eq('user_id', state.user.id).maybeSingle(); row = data; } catch(_){}
+  const editing = state.reEdit === true;
+  let body;
+  if (row && row.verified && !editing){
+    body = `<div class="re-ok"><span>✅ <b dir="ltr">${escapeHTML(row.email)}</b></span>
+      <span class="re-row"><button type="button" class="re-btn ghost" onclick="state.reEdit=true;renderRecoveryCard()">تغيير</button>
+      <button type="button" class="re-btn ghost" onclick="removeRecoveryEmail()">مسح</button></span></div>
+      <div class="re-sub" style="margin:8px 0 0">لو نسيت كلمة السر، الكود هيوصلك على الإيميل ده على طول.</div>`;
+  } else if (row && !row.verified && !editing){
+    body = `<div class="re-sub">بعتنا كود من ٦ أرقام على <b dir="ltr">${escapeHTML(row.email)}</b> — اكتبه هنا عشان نأكّد الإيميل. (لو مش لاقيه بُص في الـ Spam)</div>
+      <div class="re-row"><input id="reCode" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" dir="ltr">
+      <button type="button" class="re-btn" id="reConfirmBtn" onclick="confirmRecoveryEmail()">تأكيد</button></div>
+      <div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="saveRecoveryEmail('${escapeAttr(row.email)}')">ابعت الكود تاني</button>
+      <button type="button" class="re-btn ghost" onclick="state.reEdit=true;renderRecoveryCard()">غيّر الإيميل</button></div>`;
+  } else {
+    body = `<div class="re-sub">ضيف إيميلك عشان لو نسيت كلمة السر يوصلك كود الاستعادة عليه على طول، من غير ما تستنى حد.</div>
+      <div class="re-row"><input id="reEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" dir="ltr" value="${escapeAttr(row?.email || '')}">
+      <button type="button" class="re-btn" id="reSaveBtn" onclick="saveRecoveryEmail()">ابعت كود التأكيد</button></div>
+      ${editing ? '<div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="state.reEdit=false;renderRecoveryCard()">إلغاء</button></div>' : ''}`;
+  }
+  box.innerHTML = `<div class="re-title">📧 إيميل استعادة كلمة السر</div>${body}${msg ? `<div class="re-err">${escapeHTML(msg)}</div>` : ''}`;
+  box.hidden = false;
+}
+const RE_ERR = {
+  bad_email: 'الإيميل مكتوب غلط. اتأكد منه.',
+  rate_limited: 'استنى دقيقة قبل ما تطلب كود تاني.',
+  email_not_ready: 'الخدمة مش شغالة دلوقتي، جرّب بعدين.',
+  invalid_code: 'الكود غلط. اتأكد منه وجرّب تاني.',
+  expired: 'الكود انتهت صلاحيته. اطلب كود جديد.',
+  too_many_attempts: 'حاولت كذا مرة بكود غلط. اطلب كود جديد.'
+};
+async function saveRecoveryEmail(again){
+  const email = (again || $('reEmail')?.value || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ renderRecoveryCard(RE_ERR.bad_email); return; }
+  const btn = $('reSaveBtn'); if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('set_recovery_email', { p_email: email });
+    if (error) throw error;
+    if (!data?.ok){ state.reEdit = !again; renderRecoveryCard(RE_ERR[data?.error] || 'حصلت مشكلة، جرّب تاني.'); return; }
+    state.reEdit = false;
+    toast('📧 بعتنا كود التأكيد على إيميلك');
+    renderRecoveryCard();
+  } catch(_){ renderRecoveryCard('حصلت مشكلة، جرّب تاني.'); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function confirmRecoveryEmail(){
+  const code = ($('reCode')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6){ renderRecoveryCard('الكود لازم يكون ٦ أرقام.'); return; }
+  const btn = $('reConfirmBtn'); if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('confirm_recovery_email', { p_code: code });
+    if (error) throw error;
+    if (!data?.ok){ renderRecoveryCard(RE_ERR[data?.error] || 'حصلت مشكلة، جرّب تاني.'); return; }
+    toast('✅ اتأكد الإيميل');
+    renderRecoveryCard();
+  } catch(_){ renderRecoveryCard('حصلت مشكلة، جرّب تاني.'); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function removeRecoveryEmail(){
+  if (!confirmSafe('تمسح إيميل الاستعادة؟ لو نسيت كلمة السر هتحتاج تطلب الكود من الإدارة.')) return;
+  try { await sb.rpc('remove_recovery_email'); toast('اتمسح'); } catch(_){}
+  state.reEdit = false; renderRecoveryCard();
+}
+
 // ===== Comments under listings (v84) =====
 function cmCanWrite(){
   const pr = state.profile;
