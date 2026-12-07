@@ -11597,6 +11597,7 @@ function avatarBoxHTML(name, url, className){
 
 async function removeMyPhoto(){
   if (!state.profile) return;
+  if (!confirmSafe('تمسح صورة البروفايل؟')) return;
   try {
     const table = state.profile.role === 'pharmacy' ? 'pharmacies' : 'pharmacists';
     const { data, error } = await sb.from(table).update({ avatar_url: null }).eq('id', state.profile.data.id).select().single();
