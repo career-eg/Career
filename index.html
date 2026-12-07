@@ -5456,6 +5456,31 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .header-register-btn{min-height:32px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
+/* ===== Comments (v84) ===== */
+.cm-box{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin-top:14px}
+.cm-head{font-weight:800;font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.cm-head .cm-n{font-size:13px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:99px;padding:1px 9px}
+.cm-list{display:flex;flex-direction:column;gap:10px}
+.cm-item{display:flex;gap:9px;align-items:flex-start}
+.cm-item .cm-av{width:34px;height:34px;border-radius:50%;flex:none;background:#e6f4f1;color:#0f766e;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;overflow:hidden;cursor:pointer}
+.cm-item .cm-av img{width:100%;height:100%;object-fit:cover}
+.cm-bubble{background:#f4f6f8;border-radius:14px;padding:8px 11px;min-width:0;flex:1}
+.cm-item.hidden-c .cm-bubble{opacity:.55}
+.cm-name{font-weight:800;font-size:13.5px;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.cm-name .verified-badge,.cm-name .team-badge{font-size:10.5px;padding:1px 6px}
+.cm-owner{font-size:10.5px;font-weight:800;color:#c2410c;background:#fff1e6;border-radius:99px;padding:1px 7px}
+.cm-body{font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.cm-meta{display:flex;gap:12px;font-size:12px;color:#94a3b8;margin-top:4px;padding-inline-start:4px}
+.cm-meta button{background:none;border:0;color:#94a3b8;font:inherit;padding:0;cursor:pointer}
+.cm-meta button:hover{color:#475569}
+.cm-empty{color:#94a3b8;font-size:14px;text-align:center;padding:8px 0}
+.cm-form{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.cm-form textarea{flex:1;border:1px solid #d7dde3;border-radius:20px;padding:9px 14px;font:inherit;font-size:15px;resize:none;min-height:42px;max-height:140px;background:#fff}
+.cm-form textarea:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.cm-form button{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:17px;cursor:pointer}
+.cm-form button:disabled{opacity:.5}
+.cm-gate{margin-top:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#475569;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cm-gate button{background:#0f766e;color:#fff;border:0;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 /* ===== Team badge (v81) ===== */
 .team-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#1b4fa8;border:1px solid #bcd3f7;font:900 11px/1.6 var(--sans-ar);white-space:nowrap;vertical-align:middle}
 .team-badge.admin{background:var(--sea);color:#fff;border-color:var(--sea)}
@@ -9575,7 +9600,9 @@ function renderSaleDetail(sale){
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row"><button type="button" class="share-big" onclick="sharePost('sale','${sale.id}')">📤 مشاركة الإعلان</button></div>
-  </div>`;
+  </div>
+  <div class="cm-box" id="cmBox"></div>`;
+  loadComments('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id);
 }
 
 function clearSaleForm(){
@@ -10160,7 +10187,9 @@ function renderJobDetail(j){
         ${isSaved ? '★ '+L('saved') : '☆ '+L('save_job')}
       </button>`:''}
     </div>
-  </div>`;
+  </div>
+  <div class="cm-box" id="cmBox"></div>`;
+  loadComments('job', j.id, p?.user_id);
 }
 
 async function toggleSave(jobId){
@@ -12167,12 +12196,116 @@ const RB_REASONS = [
   ['illegal', 'مخالف للقانون (زي بيع أدوية)'],
   ['other', 'سبب آخر']
 ];
-const RB_TYPES = { job:'وظيفة', sale:'إعلان صيدلية', pharmacist:'بروفايل صيدلي', chat:'محادثة', user:'عضو' };
+const RB_TYPES = { comment:'تعليق', job:'وظيفة', sale:'إعلان صيدلية', pharmacist:'بروفايل صيدلي', chat:'محادثة', user:'عضو' };
 function rbClose(){ document.getElementById('rbSheet')?.remove(); }
+// ===== Comments under listings (v84) =====
+function cmCanWrite(){
+  const pr = state.profile;
+  if (!state.user || !pr) return false;
+  if (pr.role === 'pharmacy') return true;
+  return pr.role === 'pharmacist' && pr.data?.is_verified === true;
+}
+async function loadComments(type, id, ownerId){
+  const box = $('cmBox'); if (!box || !id) return;
+  state.cm = { type, id, ownerId: ownerId || null, rows: state.cm && state.cm.id === id ? state.cm.rows : [] };
+  if (state.user && state.cmAdmin === undefined){
+    state.cmAdmin = false;
+    sb.rpc('is_real_admin').then(({ data }) => { state.cmAdmin = data === true; if (state.cm?.id === id) renderComments(); }, () => {});
+  }
+  renderComments(true);
+  try {
+    const { data, error } = await sb.rpc('listing_comments_for', { p_type: type, p_id: id });
+    if (error) throw error;
+    if (state.cm?.id !== id) return;
+    state.cm.rows = data || [];
+    renderComments();
+  } catch(err){
+    console.warn('[comments]', err);
+    if (state.cm?.id !== id) return;
+    state.cm.failed = true;
+    renderComments();
+  }
+}
+function renderComments(loading){
+  const box = $('cmBox'); const c = state.cm; if (!box || !c) return;
+  const rows = (c.rows || []).filter(r => !isBlockedUser(r.user_id));
+  const me = state.user?.id;
+  const item = r => {
+    const a = r.author || {};
+    const mine = me && r.user_id === me;
+    const av = safeImageUrl(a.avatar);
+    const prof = a.role === 'pharmacist' && a.profile_id ? `onclick="go('pharmacist','${escapeAttr(a.profile_id)}')"` : '';
+    return `<div class="cm-item ${r.is_hidden ? 'hidden-c' : ''}">
+      <div class="cm-av" ${prof}>${av ? `<img src="${escapeAttr(av)}" alt="" loading="lazy">` : escapeHTML(initialsFromName(a.name || '؟'))}</div>
+      <div style="flex:1;min-width:0">
+        <div class="cm-bubble">
+          <div class="cm-name"><span ${prof} style="${prof ? 'cursor:pointer' : ''}">${escapeHTML(a.name || 'عضو CareerK')}</span>
+            ${a.verified && a.role === 'pharmacist' ? '<span class="verified-badge">✅ موثق</span>' : ''}
+            ${teamBadgeByRole(a.team)}
+            ${c.ownerId && r.user_id === c.ownerId ? '<span class="cm-owner">صاحب الإعلان</span>' : ''}
+          </div>
+          <div class="cm-body">${escapeHTML(r.body)}</div>
+        </div>
+        <div class="cm-meta"><span>${timeAgo(r.created_at)}${r.is_hidden ? ' · مخفي' : ''}</span>
+          ${mine || state.cmAdmin ? `<button type="button" onclick="deleteComment('${escapeAttr(r.id)}')">حذف</button>` : ''}
+          ${!mine ? `<button type="button" data-t="comment" data-i="${escapeAttr(c.type + ':' + c.id + ':' + r.id)}" data-u="${escapeAttr(r.user_id)}" data-l="${escapeAttr(String(r.body).slice(0, 300))}" onclick="openReportSheet(this.dataset)">إبلاغ</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  };
+  let list;
+  if (loading && !rows.length) list = '<div class="cm-empty"><span class="spinner"></span></div>';
+  else if (c.failed && !rows.length) list = '<div class="cm-empty">مقدرناش نحمّل التعليقات دلوقتي.</div>';
+  else list = rows.length ? rows.map(item).join('') : '<div class="cm-empty">لسه مفيش تعليقات — كن أول واحد يعلّق.</div>';
+  let foot;
+  if (!state.user) foot = `<div class="cm-gate"><span>سجّل دخول عشان تعلّق</span><button type="button" onclick="go('login')">دخول</button></div>`;
+  else if (!cmCanWrite()) foot = `<div class="cm-gate"><span>التعليق متاح للحسابات الموثّقة ✅ بس</span><button type="button" onclick="openContactGate('verify')">وثّق حسابي</button></div>`;
+  else foot = `<form class="cm-form" onsubmit="sendComment(event)">
+      <textarea id="cmInput" rows="1" maxlength="1000" placeholder="اكتب تعليق…" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
+      <button type="submit" id="cmSend" aria-label="إرسال">➤</button>
+    </form>`;
+  const keep = $('cmInput')?.value || '';
+  box.innerHTML = `<div class="cm-head">💬 التعليقات ${rows.length ? `<span class="cm-n">${rows.length}</span>` : ''}</div>
+    <div class="cm-list">${list}</div>${foot}`;
+  if (keep && $('cmInput')) $('cmInput').value = keep;
+}
+async function sendComment(e){
+  if (e) e.preventDefault();
+  const c = state.cm, inp = $('cmInput'), btn = $('cmSend');
+  if (!c || !inp) return;
+  const body = inp.value.trim();
+  if (!body) return;
+  if (!state.user){ go('login'); return; }
+  btn.disabled = true;
+  try {
+    const { error } = await sb.from('listing_comments').insert({ target_type: c.type, target_id: c.id, user_id: state.user.id, body });
+    if (error) throw error;
+    inp.value = '';
+    await loadComments(c.type, c.id, c.ownerId);
+    const list = document.querySelector('#cmBox .cm-list'); if (list) list.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch(err){
+    const msg = String(err?.message || err);
+    if (/comment_rate_limit/.test(msg)) toast('بتعلّق كتير أوي — استنى شوية وجرّب تاني 🙏', 'error');
+    else if (/comment_blocked/.test(msg)) toast('🚫 مش متاح تعلّق على إعلانات العضو ده.', 'error');
+    else if (/comment_no_listing/.test(msg)) toast('الإعلان ده اتشال.', 'error');
+    else if (/row-level security|violates/i.test(msg)) openContactGate('verify');
+    else toast('التعليق ما اتبعتش — جرّب تاني.', 'error');
+  } finally { if (btn) btn.disabled = false; }
+}
+async function deleteComment(cid){
+  if (!confirmSafe('تمسح التعليق ده؟')) return;
+  const { error } = await sb.from('listing_comments').delete().eq('id', cid);
+  if (error){ toast('مقدرناش نمسح التعليق — جرّب تاني.', 'error'); return; }
+  toast('اتمسح التعليق');
+  if (state.cm) loadComments(state.cm.type, state.cm.id, state.cm.ownerId);
+}
+function confirmSafe(q){ try { return window.confirm(q); } catch(_){ return true; } }
+
 function openReportSheet(d){
   if (!state.user){ toast('سجّل دخول الأول عشان تقدر تبلّغ أو تحظر', 'error'); go('login'); return; }
   rbClose();
   const t = d.t, id = d.i || '', uid = d.u || '';
+  state.rbLabel = d.l || '';
   const blocked = isBlockedUser(uid);
   const el = document.createElement('div');
   el.id = 'rbSheet'; el.className = 'rb-overlay';
@@ -12200,7 +12333,8 @@ async function submitReport(t, id, uid){
   const btn = document.getElementById('rbSend');
   if (btn){ btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
   const reason = document.querySelector('input[name="rbReason"]:checked')?.value || 'other';
-  const details = (document.getElementById('rbDetails')?.value || '').trim().slice(0, 1000) || null;
+  let details = (document.getElementById('rbDetails')?.value || '').trim().slice(0, 1000) || null;
+  if (t === 'comment') details = ('التعليق: «' + String(state.rbLabel || '').slice(0, 300) + '»' + (details ? '\n' + details : '')).slice(0, 1000);
   const { error } = await sb.from('content_reports').insert({ target_type: t, target_id: id || null, target_user_id: uid || null, reason, details });
   if (error){
     console.warn('[report]', error);
@@ -12274,6 +12408,7 @@ async function loadReports(){
 }
 function openReportTarget(rid){
   const r = (state.reportRows || []).find(x => x.id === rid); if (!r) return;
+  if (r.target_type === 'comment'){ const [pt, pid] = String(r.target_id || '').split(':'); go(pt === 'sale' ? 'pharmacy-sale' : 'job', pid); return; }
   if (r.target_type === 'job') go('job', r.target_id);
   else if (r.target_type === 'sale') go('pharmacy-sale', r.target_id);
   else if (r.target_type === 'pharmacist') go('pharmacist', r.target_id);
@@ -12295,6 +12430,7 @@ async function setReportStatus(rid, status){
 function notifLinkHandler(n){
   const link = String(n?.link || '');
   if (link.startsWith('job:')) return () => go('job', link.slice(4));
+  if (link.startsWith('sale:')) return () => go('pharmacy-sale', link.slice(5));
   if (link.startsWith('chat:')) return () => { state.chat.adminMode = false; state.chat.context = null; go('chat', link.slice(5)); };
   if (link.startsWith('relief:')) return () => { state.reliefFocus = link.slice(7); go('relief'); };
   if (link === 'reports') return () => go('reports');
