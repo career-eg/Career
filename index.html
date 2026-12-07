@@ -7972,6 +7972,8 @@ async function loadMyNotifications(){
   refreshNotifyBellBadge();
   subscribeMyNotifications();
   chatInit();
+  if (state.pendingOpenLink){ const fn = notifLinkHandler({ link: state.pendingOpenLink }); state.pendingOpenLink = null; if (fn) fn(); }
+  if (phoneNotifyEnabled()) pushSubscribe();
 }
 
 // Notification bell + panel helpers
@@ -9262,6 +9264,7 @@ async function submitLogin(e){
 
 
 async function signOut(){
+  await pushForget();   // this device stops getting this account's notifications
   await sb.auth.signOut();
   state.user = null;
   state.profile = null;
@@ -11724,7 +11727,14 @@ async function init(){
   });
 
   const initialHash = window.location.hash || '';
-  if (initialHash.startsWith('#job-')) {
+  if (initialHash.startsWith('#open=')) {
+    // Opened from a phone notification while the app was closed.
+    state.pendingOpenLink = decodeURIComponent(initialHash.slice(6));
+    try { history.replaceState(null, '', '/'); } catch(_){}
+    const fn = notifLinkHandler({ link: state.pendingOpenLink });
+    if (fn && !String(state.pendingOpenLink).startsWith('chat:')) { state.pendingOpenLink = null; fn(); }
+    else go('home');
+  } else if (initialHash.startsWith('#job-')) {
     go('job', initialHash.replace('#job-', ''));
   } else if (initialHash.startsWith('#tip-')) {
     state.tipDate = initialHash.slice(5, 15); state.tipFocus = true;
@@ -12670,6 +12680,7 @@ async function enablePhoneNotifications(){
   try {
     const r = await Notification.requestPermission();
     if (r === 'granted'){
+      pushSubscribe();
       toast('تمام 🔔 هيوصلك إشعار على الموبايل', 'success');
       showPhoneNotification({ title:'🔔 الإشعارات اشتغلت', body:'هيوصلك تنبيه بالوظايف الجديدة وشيفتات البدل وزيارات بروفايلك.' });
     } else {
@@ -12678,6 +12689,38 @@ async function enablePhoneNotifications(){
   } catch(_){}
   renderEngageCard();
 }
+// ---- Web Push: register this device so notifications arrive even with the app closed ----
+function b64urlToBytes(s){
+  const pad = '='.repeat((4 - s.length % 4) % 4);
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function pushSubscribe(){
+  try {
+    if (!state.user || !('serviceWorker' in navigator) || !('PushManager' in window) || !phoneNotifyEnabled()) return;
+    const { data: key } = await sb.rpc('push_public_key');
+    if (!key) return;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const want = b64urlToBytes(key);
+    if (sub){
+      const have = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+      if (have && (have.length !== want.length || have.some((b, i) => b !== want[i]))){ await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    const j = sub.toJSON();
+    await sb.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_ua: navigator.userAgent.slice(0, 200) });
+    state.pushEndpoint = j.endpoint;
+  } catch(err){ console.warn('[push]', err); }
+}
+async function pushForget(){
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (sub) await sb.rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
+  } catch(_){}
+}
+
 async function showPhoneNotification(n){
   if (!phoneNotifyEnabled()) return;
   const opts = { body: n.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: n.ref_key || n.id || 'careerk', data: { link: n.link || '' }, dir: 'rtl', lang: 'ar' };
