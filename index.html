@@ -9072,7 +9072,8 @@ function fpClear(){ try { localStorage.removeItem(FP_STORE_KEY); } catch(e){} }
 function fpShowDelivery(){
   const manual = fpState.delivery === 'manual', email = fpState.delivery === 'email';
   const a = $('fpAutoBanner'), m = $('fpManualBanner'), r = $('fpResendBtn'), n = $('fpNudgeBtn'), em = $('fpEmailBanner');
-  if (a) a.hidden = manual || email; if (m) m.hidden = !manual; if (r) r.hidden = manual;
+  if (a) a.hidden = manual || email; if (m) m.hidden = !manual;
+  if (r){ r.hidden = false; r.textContent = manual ? '🔁 اطلب كود جديد' : '🔁 ابعت الكود تاني'; }
   if (em){ em.hidden = !email; const sh = $('fpEmailShow'); if (sh) sh.textContent = fpState.emailHint || ''; }
   if (n){
     n.style.display = manual ? 'block' : 'none';
@@ -9087,7 +9088,20 @@ function fpRestore(){
     if (!saved || !saved.wa || (Date.now() - saved.ts) > 24*3600*1000){ fpClear(); return; }
     fpState.whatsapp = saved.wa; fpState.raw = saved.raw || saved.wa; fpState.delivery = saved.delivery || 'whatsapp'; fpState.emailHint = saved.emailHint || '';
     fpShowDelivery(); fpGoStep(2);
+    // A saved manual request may be stale (code already sent and expired, or never reached the admin):
+    // ask the server again. If a request is still pending nothing new happens; otherwise a fresh one
+    // reaches the admin panel — or the e-mail, if the member has added one since.
+    if (fpState.delivery === 'manual') fpRefreshManual();
   } catch(e){}
+}
+async function fpRefreshManual(){
+  try {
+    const { data } = await sb.rpc('request_password_reset_otp', { p_whatsapp: fpState.whatsapp });
+    if (!data || !data.ok) return;
+    fpState.delivery = data.delivery === 'manual' ? 'manual' : data.delivery === 'email' ? 'email' : 'whatsapp';
+    fpState.emailHint = data.email_hint || '';
+    fpSave(); fpShowDelivery();
+  } catch(_){}
 }
 function fpGoStep(n){
   [1,2,3].forEach(i => { const el = $('fp-step-'+i); if (el) el.hidden = (i !== n); });
@@ -9130,7 +9144,7 @@ async function requestResetOtp(e, isResend){
     fpState.delivery = data.delivery === 'manual' ? 'manual' : data.delivery === 'email' ? 'email' : 'whatsapp';
     fpState.emailHint = data.email_hint || '';
     fpSave(); fpShowDelivery();
-    if (isResend) toast('بعتنا الكود تاني ✅', 'success');
+    if (isResend) toast(data.delivery === 'manual' ? (data.already_pending ? 'طلبك لسه عند الإدارة — الكود هيوصلك على واتساب قريب' : 'طلبك وصل للإدارة ✅ — الكود هيوصلك على واتساب') : 'بعتنا الكود تاني ✅', 'success');
     else { fpGoStep(2); const c = $('fp_code'); if (c) c.focus(); }
   } catch (err2){
     showInlineError(err, friendlyError(err2));
