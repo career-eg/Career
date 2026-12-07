@@ -12243,7 +12243,7 @@ async function renderRecoveryCard(msg){
       <div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="saveRecoveryEmail('${escapeAttr(row.email)}')">ابعت الكود تاني</button>
       <button type="button" class="re-btn ghost" onclick="state.reEdit=true;renderRecoveryCard()">غيّر الإيميل</button></div>`;
   } else {
-    body = `<div class="re-sub">ضيف إيميلك عشان لو نسيت كلمة السر يوصلك كود الاستعادة عليه على طول، من غير ما تستنى حد.</div>
+    body = `<div class="re-sub">ضيف إيميلك عشان لو نسيت كلمة السر يوصلك كود الاستعادة عليه على طول.</div>
       <div class="re-row"><input id="reEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" dir="ltr" value="${escapeAttr(row?.email || '')}">
       <button type="button" class="re-btn" id="reSaveBtn" onclick="saveRecoveryEmail()">ابعت كود التأكيد</button></div>
       ${editing ? '<div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="state.reEdit=false;renderRecoveryCard()">إلغاء</button></div>' : ''}`;
