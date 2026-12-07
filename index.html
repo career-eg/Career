@@ -9407,8 +9407,30 @@ async function renderStats(){
   } catch {  }
 }
 
+// ⚡ Stale-while-revalidate for list pages: going back to a section shows what we
+// already have instantly (no spinner) and refreshes quietly in the background.
+const SWR = {};
+function swrStart(name, key, listEl, renderCached){
+  const e = SWR[name];
+  if (e && e.key === key){
+    renderCached();
+    return 'quiet';   // show what we have now, refresh in the background
+  }
+  if (listEl) listEl.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
+  return 'full';
+}
+function swrDone(name, key, data){
+  const sig = JSON.stringify(data || []);
+  const e = SWR[name];
+  const changed = !e || e.key !== key || e.sig !== sig;
+  SWR[name] = { key, sig, at: Date.now() };
+  return changed;
+}
+
 async function loadJobs(){
-  $('jobsList').innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
+  const swKey = JSON.stringify([state.filters.gov, state.filters.shift, state.filters.exp, state.filters.manager]);
+  const mode = swrStart('jobs', swKey, $('jobsList'), () => renderJobsList());
+  if (mode === 'skip') return;
   // ⚡ Fetch only the columns the card renders. Skipping large or unused fields
   // keeps the response snappy even when many jobs are in the DB.
   const jobCols = 'id,title,description,requirements,governorate,city,shift_type,min_experience,salary_min,salary_max,needs_registered_manager,is_active,created_at,view_count';
@@ -9422,9 +9444,10 @@ async function loadJobs(){
   if (state.filters.manager) q = q.eq('needs_registered_manager', true);
   const { data, error } = await q;
   if (error){
-    $('jobsList').innerHTML = '<div class="form-error">'+ (error.message || L('err_generic')) +'</div>';
+    if (mode !== 'quiet') $('jobsList').innerHTML = '<div class="form-error">'+ (error.message || L('err_generic')) +'</div>';
     return;
   }
+  if (!swrDone('jobs', swKey, data) && mode === 'quiet') return;
   state.jobs = data || [];
   renderJobsList();
 }
@@ -9513,14 +9536,17 @@ function clearFilters(){
 
 async function loadPharmacySales(){
   const list = $('salesList');
-  if (list) list.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
+  const swKey = JSON.stringify(state.salesFilters);
+  const mode = swrStart('sales', swKey, list, () => renderSalesList());
+  if (mode === 'skip') return;
   let q = sb.from('pharmacy_sales')
     .select('*, pharmacies(name, user_id)')
     .eq('is_active', true)
     .order('created_at', { ascending: false });
   if (state.salesFilters.gov) q = q.eq('governorate', state.salesFilters.gov);
   const { data, error } = await q;
-  if (error){ if (list) list.innerHTML = '<div class="form-error">'+error.message+'</div>'; return; }
+  if (error){ if (list && mode !== 'quiet') list.innerHTML = '<div class="form-error">'+error.message+'</div>'; return; }
+  if (!swrDone('sales', swKey, data) && mode === 'quiet') return;
   let sales = data || [];
   // Type filter
   if (state.salesFilters.type === 'sale') sales = sales.filter(s => s.asking_price && s.asking_price > 0);
@@ -10268,7 +10294,9 @@ async function toggleSave(jobId){
 }
 
 async function loadPharmacists(){
-  $('pharmacistsList').innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
+  const swKey = JSON.stringify([state.filtersP.work, state.filtersP.manager, state.filtersP.owner, state.filtersP.training, state.filtersP.gov, state.filtersP.exp]);
+  const mode = swrStart('pharmacists', swKey, $('pharmacistsList'), () => renderPharmacistsList());
+  if (mode === 'skip') return;
   const wantsWork = state.filtersP.work === true;
   const wantsManager = state.filtersP.manager === true;
   const wantsOwner = state.filtersP.owner === true;
@@ -10293,9 +10321,10 @@ async function loadPharmacists(){
   if (state.filtersP.exp) q = q.gte('years_experience', parseInt(state.filtersP.exp));
   const { data, error } = await q;
   if (error){
-    $('pharmacistsList').innerHTML = '<div class="form-error">'+ (error.message || L('err_generic')) +'</div>';
+    if (mode !== 'quiet') $('pharmacistsList').innerHTML = '<div class="form-error">'+ (error.message || L('err_generic')) +'</div>';
     return;
   }
+  if (!swrDone('pharmacists', swKey, data) && mode === 'quiet') return;
   state.pharmacists = data || [];
   renderPharmacistsList();
 }
@@ -12841,9 +12870,13 @@ async function loadRelief(){
   renderReliefTop();
   const list = $('reliefList');
   if (!list) return;
-  list.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>جاري التحميل…</div></div>';
+  const g0 = $('reliefGov')?.value || '';
+  const rKey = JSON.stringify([g0, state.user?.id || '']);
+  const cached = SWR.relief && SWR.relief.key === rKey ? SWR.relief.html : null;
+  if (cached) list.innerHTML = cached;
+  else list.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>جاري التحميل…</div></div>';
   try {
-    const g = $('reliefGov')?.value || '';
+    const g = g0;
     let rows = await fetchOpenRelief(g);
     if (state.user){
       const { data: mine } = await sb.from('relief_shifts').select('*').eq('poster_user_id', state.user.id).neq('status', 'open').gte('shift_date', addDays(cairoToday(), -3)).limit(10);
@@ -12851,6 +12884,7 @@ async function loadRelief(){
     }
     list.innerHTML = rows.length ? rows.map(r => reliefCard(r)).join('') :
       `<div class="rl-empty"><b>مفيش شيفتات بديلة مفتوحة${g ? ' في ' + escapeHTML(gov(g)) : ''} دلوقتي</b><small>عندك صيدلية ومحتاج حد يغطي شيفت؟ اطلب من الزرار اللي فوق، والصيادلة المتاحين في محافظتك هيوصلهم إشعار فورًا.</small></div>`;
+    SWR.relief = { key: rKey, html: list.innerHTML, at: Date.now() };
     if (state.reliefFocus){
       const el = $('relief-' + state.reliefFocus);
       if (el) setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'center' }), 200);
