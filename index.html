@@ -5457,7 +5457,16 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
   .notify-bell,.chat-btn{width:32px;height:32px}
 }
 /* ===== Recovery e-mail (v85) ===== */
-.re-card{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin:14px 0}
+.re-card{margin:14px 0}
+.re-fold{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;overflow:hidden}
+.re-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.re-fold>summary::-webkit-details-marker{display:none}
+.re-sum-t{font-weight:800;font-size:14.5px}
+.re-sum-s{font-size:12.5px;color:#64748b;margin-inline-start:auto}
+.re-sum-a{color:#94a3b8;transition:transform .2s}
+.re-fold[open] .re-sum-a{transform:rotate(180deg)}
+.re-body{padding:0 14px 14px}
+.re-private{font-size:12.5px;color:#64748b;margin-top:10px;line-height:1.6}
 .re-title{font-weight:800;font-size:15.5px;display:flex;align-items:center;gap:6px}
 .re-sub{font-size:13px;color:#64748b;line-height:1.6;margin:4px 0 10px}
 .re-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -6425,6 +6434,11 @@ html[dir="ltr"] #chatSendBtn{transform:none}
             <div class="form-hint" data-i18n="hint_password">Minimum 6 characters.</div>
           </div>
           <div class="form-group">
+            <label class="form-label">إيميلك لاستعادة كلمة السر <small class="opt-tag">اختياري</small></label>
+            <input type="email" class="form-input" id="rp_email" dir="ltr" placeholder="name@gmail.com" autocomplete="email" inputmode="email">
+            <div class="form-hint">🔒 محدش بيشوفه غيرك. بيتربط بحسابك، ولو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
+          </div>
+          <div class="form-group">
             <label class="form-label" data-i18n="field_description">A short intro about the pharmacy</label>
             <textarea class="form-textarea" id="rp_desc" rows="3"></textarea>
           </div>
@@ -6492,6 +6506,11 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <button type="button" class="pw-toggle" onclick="togglePw('rs_pass', this)" aria-label="إظهار كلمة السر">👁</button>
             </div>
             <div class="form-hint" data-i18n="hint_password">Minimum 6 characters.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">إيميلك لاستعادة كلمة السر <small class="opt-tag">اختياري</small></label>
+            <input type="email" class="form-input" id="rs_email" dir="ltr" placeholder="name@gmail.com" autocomplete="email" inputmode="email">
+            <div class="form-hint">🔒 محدش بيشوفه غيرك. بيتربط بحسابك، ولو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
           </div>
           <div class="form-group">
             <label class="form-label">صورة البروفايل <small class="opt-tag">اختياري</small></label>
@@ -6689,7 +6708,6 @@ html[dir="ltr"] #chatSendBtn{transform:none}
       <div class="page-loading"><div class="spinner"></div><div data-i18n="loading">Loading…</div></div>
     </div>
     <div class="eg-card" id="engageCard"></div>
-    <div class="re-card" id="recoveryCardPh" hidden></div>
     <div class="needs-hub" id="pharmacistNeedsHub">
 
       <!-- Section 1: Availability toggles (closed by default — opens on demand) -->
@@ -6910,6 +6928,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
         <div class="page-loading"><div class="spinner"></div><div data-i18n="loading">Loading…</div></div>
       </div>
     </div>
+    <div class="re-card" id="recoveryCardPh" hidden></div>
     <!-- Bottom save bar — persists profile edits made in the collapsible section above. -->
     <div class="dash-save-bar" id="dashSaveBar"></div>
   </section>
@@ -8853,6 +8872,7 @@ async function submitRegisterPharmacy(e){
     await ensurePhoneNotBlocked(wa);
     const email = waToEmail(wa);
     const pass = $('rp_pass').value;
+    const recEmail = reRegEmail('rp_email', errEl); if (recEmail === false) return;
     const { data: authData, error: authErr } = await sb.auth.signUp({ email, password: pass });
     if (authErr) throw authErr;
     let userId = authData.user?.id;
@@ -8888,6 +8908,7 @@ async function submitRegisterPharmacy(e){
     renderAuthArea();
     toast(L('toast_login_ok'), 'success');
     ckTrack('CompleteRegistration', { content_name: 'pharmacy' }, true);
+    await reRegSend(recEmail);
     go('dash-pharmacy');
   } catch (err) {
     showInlineError(errEl, friendlyError(err));
@@ -8924,6 +8945,7 @@ async function submitRegisterPharmacist(e){
     await ensurePhoneNotBlocked(wa);
     const email = waToEmail(wa);
     const pass = $('rs_pass').value;
+    const recEmail = reRegEmail('rs_email', errEl); if (recEmail === false) return;
     const { data: authData, error: authErr } = await sb.auth.signUp({ email, password: pass });
     if (authErr) throw authErr;
     let userId = authData.user?.id;
@@ -9018,6 +9040,7 @@ async function submitRegisterPharmacist(e){
     if (verificationUrl) toast('اتسجّل الحساب ✅ — صورة التوثيق وصلت والإدارة هتراجعها خلال 24 ساعة', 'success');
     else if (verificationFile) toast('اتسجّل الحساب ✅ — لكن رفع صورة التوثيق فشل، ارفعها تاني من حسابك عشان تقدر تتواصل', 'error');
     else toast('اتسجّل الحساب ✅ — ارفع صورة الكارنيه من حسابك عشان تاخد ✅ وتقدر تتواصل', 'success');
+    await reRegSend(recEmail);
     go('dash-pharmacist');
   } catch (err) {
     showInlineError(errEl, friendlyError(err));
@@ -12232,10 +12255,10 @@ async function renderRecoveryCard(msg){
   const editing = state.reEdit === true;
   let body;
   if (row && row.verified && !editing){
-    body = `<div class="re-ok"><span>✅ <b dir="ltr">${escapeHTML(row.email)}</b></span>
+    body = `<div class="re-ok"><span>✅ <b dir="ltr">${escapeHTML(reMask(row.email))}</b></span>
       <span class="re-row"><button type="button" class="re-btn ghost" onclick="state.reEdit=true;renderRecoveryCard()">تغيير</button>
       <button type="button" class="re-btn ghost" onclick="removeRecoveryEmail()">مسح</button></span></div>
-      <div class="re-sub" style="margin:8px 0 0">لو نسيت كلمة السر، الكود هيوصلك على الإيميل ده على طول.</div>`;
+`;
   } else if (row && !row.verified && !editing){
     body = `<div class="re-sub">بعتنا كود من ٦ أرقام على <b dir="ltr">${escapeHTML(row.email)}</b> — اكتبه هنا عشان نأكّد الإيميل. (لو مش لاقيه بُص في الـ Spam)</div>
       <div class="re-row"><input id="reCode" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" dir="ltr">
@@ -12243,13 +12266,35 @@ async function renderRecoveryCard(msg){
       <div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="saveRecoveryEmail('${escapeAttr(row.email)}')">ابعت الكود تاني</button>
       <button type="button" class="re-btn ghost" onclick="state.reEdit=true;renderRecoveryCard()">غيّر الإيميل</button></div>`;
   } else {
-    body = `<div class="re-sub">ضيف إيميلك عشان لو نسيت كلمة السر يوصلك كود الاستعادة عليه على طول.</div>
+    body = `<div class="re-sub">ضيف إيميلك عشان لو نسيت كلمة السر يوصلك عليه كود.</div>
       <div class="re-row"><input id="reEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" dir="ltr" value="${escapeAttr(row?.email || '')}">
       <button type="button" class="re-btn" id="reSaveBtn" onclick="saveRecoveryEmail()">ابعت كود التأكيد</button></div>
       ${editing ? '<div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="state.reEdit=false;renderRecoveryCard()">إلغاء</button></div>' : ''}`;
   }
-  box.innerHTML = `<div class="re-title">📧 إيميل استعادة كلمة السر</div>${body}${msg ? `<div class="re-err">${escapeHTML(msg)}</div>` : ''}`;
+  const st = row && row.verified ? '✅ متضاف' : row ? '⏳ مستني تأكيد' : 'مش متضاف';
+  const open = editing || !!msg || (row && !row.verified) || state.reOpen === true;
+  state.reOpen = false;
+  box.innerHTML = `<details class="re-fold" ${open ? 'open' : ''}>
+      <summary><span class="re-sum-t">🔒 إيميل الاستعادة</span><span class="re-sum-s">${st}</span><span class="re-sum-a">▾</span></summary>
+      <div class="re-body">${body}${msg ? `<div class="re-err">${escapeHTML(msg)}</div>` : ''}
+        <div class="re-private">🔒 الإيميل ده محدش شايفه غيرك. مرتبط بحسابك، ولو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div></div>
+    </details>`;
   box.hidden = false;
+}
+function reMask(e){ const [u, d] = String(e || '').split('@'); return d ? (u.slice(0, 2) + '•••@' + d) : e; }
+// Optional recovery e-mail typed during sign-up: false = invalid (error shown), '' = none
+function reRegEmail(id, errEl){
+  const v = ($(id)?.value || '').trim();
+  if (!v) return '';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ showInlineError(errEl, 'الإيميل مكتوب غلط. صلّحه أو سيب الخانة فاضية.'); return false; }
+  return v;
+}
+async function reRegSend(email){
+  if (!email) return;
+  try {
+    const { data } = await sb.rpc('set_recovery_email', { p_email: email });
+    if (data?.ok){ state.reOpen = true; setTimeout(() => toast('📧 بعتنا كود على إيميلك — أكّده من آخر صفحة حسابك', 'success'), 3500); }
+  } catch(_){}
 }
 const RE_ERR = {
   bad_email: 'الإيميل مكتوب غلط. اتأكد منه.',
