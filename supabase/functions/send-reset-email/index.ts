@@ -2,12 +2,33 @@
 // Called by the database (pg_net) with {id}. The mail itself is read from
 // private.email_outbox via email_outbox_take() using the service-role key,
 // so this endpoint can't be used to send arbitrary mail.
-// Secrets (Edge Functions → Secrets): GMAIL_USER, GMAIL_APP_PASSWORD
+// Sends through Brevo when BREVO_API_KEY is set (from MAIL_FROM, default
+// no-reply@careerk.net); falls back to Gmail SMTP if Brevo fails or isn't set.
+// Secrets (Edge Functions → Secrets): BREVO_API_KEY, MAIL_FROM (optional),
+// GMAIL_USER, GMAIL_APP_PASSWORD
 import nodemailer from "npm:nodemailer@6.9.14";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const GMAIL_USER = Deno.env.get("GMAIL_USER") ?? "";
+const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
+const MAIL_FROM = Deno.env.get("MAIL_FROM") || "no-reply@careerk.net";
+const REPLY_TO = GMAIL_USER || "careerk.support@gmail.com";
+
+async function sendBrevo(to: string, subject: string, html: string, text: string) {
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: "CareerK", email: MAIL_FROM },
+      replyTo: { email: REPLY_TO, name: "CareerK" },
+      to: [{ email: to }],
+      subject, htmlContent: html, textContent: text,
+      tags: ["otp"],
+    }),
+  });
+  if (!r.ok) throw new Error("brevo " + r.status + " " + (await r.text()).slice(0, 200));
+}
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com", port: 465, secure: true,
   auth: { user: GMAIL_USER, pass: Deno.env.get("GMAIL_APP_PASSWORD") ?? "" },
@@ -40,9 +61,18 @@ Deno.serve(async (req) => {
     <p style="font-size:13px;color:#64748b">careerk.net</p></div>`;
   const text = `${hello}\n${line}\n${code}\nالكود صالح لمدة 15 دقيقة.\ncareerk.net`;
 
+  if (BREVO_API_KEY) {
+    try {
+      await sendBrevo(to, subject, html, text);
+      return new Response("ok brevo");
+    } catch (e) {
+      console.error("brevo failed, trying gmail", String(e));
+    }
+  }
+  if (!GMAIL_USER) return new Response("no sender configured", { status: 500 });
   try {
     await transporter.sendMail({ from: `CareerK <${GMAIL_USER}>`, to, subject, text, html });
-    return new Response("ok");
+    return new Response("ok gmail");
   } catch (e) {
     console.error("send failed", String(e));
     return new Response("send failed", { status: 502 });
