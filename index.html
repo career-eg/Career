@@ -12261,7 +12261,7 @@ async function renderRecoveryCard(msg){
       <button type="button" class="re-btn ghost" onclick="removeRecoveryEmail()">مسح</button></span></div>
 `;
   } else if (row && !row.verified && !editing){
-    body = `<div class="re-sub">بعتنا كود من ٦ أرقام على <b dir="ltr">${escapeHTML(row.email)}</b> — اكتبه هنا عشان نأكّد الإيميل. (لو مش لاقيه بُص في الـ Spam)</div>
+    body = `<div class="re-sub">✅ <b dir="ltr">${escapeHTML(reMask(row.email))}</b> — لو نسيت كلمة السر الكود هيوصلك عليه. ولو حابب تتأكد إنه مكتوب صح، اكتب الكود اللي وصلك عليه (بُص في الـ Spam لو مش لاقيه):</div>
       <div class="re-row"><input id="reCode" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" dir="ltr">
       <button type="button" class="re-btn" id="reConfirmBtn" onclick="confirmRecoveryEmail()">تأكيد</button></div>
       <div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="saveRecoveryEmail('${escapeAttr(row.email)}')">ابعت الكود تاني</button>
@@ -12272,8 +12272,8 @@ async function renderRecoveryCard(msg){
       <button type="button" class="re-btn" id="reSaveBtn" onclick="saveRecoveryEmail()">ابعت كود التأكيد</button></div>
       ${editing ? '<div class="re-row" style="margin-top:8px"><button type="button" class="re-btn ghost" onclick="state.reEdit=false;renderRecoveryCard()">إلغاء</button></div>' : ''}`;
   }
-  const st = row && row.verified ? '✅ متضاف' : row ? '⏳ مستني تأكيد' : 'مش متضاف';
-  const open = editing || !!msg || (row && !row.verified) || state.reOpen === true;
+  const st = row ? '✅ متضاف' : 'مش متضاف';
+  const open = editing || !!msg || state.reOpen === true;
   state.reOpen = false;
   box.innerHTML = `<details class="re-fold" ${open ? 'open' : ''}>
       <summary><span class="re-sum-t">🔒 إيميل الاستعادة</span><span class="re-sum-s">${st}</span><span class="re-sum-a">▾</span></summary>

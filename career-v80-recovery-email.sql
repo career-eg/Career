@@ -2,8 +2,8 @@
 -- CareerK v80 — password reset by e-mail (free, automatic)
 --   * A member can add a recovery e-mail in their account and confirm it
 --     with a 6-digit code sent to that e-mail.
---   * "Forgot password": if the account has a CONFIRMED recovery e-mail,
---     the reset code goes to that e-mail automatically (no admin step).
+--   * "Forgot password": if the account has a recovery e-mail (T, 7 Dec: even
+--     if not confirmed yet), the reset code goes to it automatically (no admin step).
 --     Accounts without one keep the old manual WhatsApp flow.
 --   * Mail is sent by the Edge Function `send-reset-email` (Gmail SMTP).
 --     The database only queues {to, code}; the function picks the row up
@@ -140,8 +140,9 @@ begin
   end if;
   v_name := private.member_name(v_uid);
 
-  -- 1) Confirmed recovery e-mail → automatic, no admin
-  select email into v_email from public.recovery_emails where user_id = v_uid and verified = true;
+  -- 1) Recovery e-mail (typed at sign-up or in the account — confirmed or not) → automatic, no admin.
+  --    The mail carries no phone number, so a mistyped address can't be used to take the account.
+  select email into v_email from public.recovery_emails where user_id = v_uid;
   if v_email is not null and public.email_reset_ready() then
     select count(*) into v_recent from public.otp_codes where whatsapp = v_phone and created_at > now() - interval '10 minutes';
     if v_recent >= 3 then return jsonb_build_object('ok', false, 'error', 'rate_limited'); end if;
