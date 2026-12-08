@@ -1987,10 +1987,16 @@ function swapMeal(dayIdx, mealType){
   const pool = sug[mealType === 'b' ? 'breakfast' : mealType === 'l' ? 'lunch' : 'dinner'];
   weeklyPlan.days[dayIdx][mealType] = (weeklyPlan.days[dayIdx][mealType] + 1) % pool.length;
   saveWeeklyPlanToStorage();
-  renderWeeklyPlan();
+  // Keep the same days open and the page where it was — only the swapped meal changes.
+  const cards = [...document.querySelectorAll('#weekly-content .day-card')];
+  const openDays = new Set(cards.map((c, i) => c.open ? i : -1).filter(i => i >= 0));
+  openDays.add(dayIdx);
+  const y = window.scrollY;
+  renderWeeklyPlan(openDays);
+  window.scrollTo(0, y);
 }
 
-function renderWeeklyPlan(){
+function renderWeeklyPlan(openDays){
   const wrap = document.getElementById('weekly-content');
   if (!wrap) return;
   if (!weeklyPlan){
@@ -2021,7 +2027,8 @@ function renderWeeklyPlan(){
     const dKcal = Math.round(suggestionKcal(d.items));
     const dayTotal = bKcal + lKcal + dKcal;
     weekTotal += dayTotal;
-    return `<details class="day-card" ${i === 0 ? 'open' : ''}>
+    const isOpen = openDays ? openDays.has(i) : i === 0;
+    return `<details class="day-card" ${isOpen ? 'open' : ''}>
       <summary class="day-summary">
         <span class="day-name">${DAY_NAMES[i]}</span>
         <span class="day-kcal"><b>${dayTotal.toLocaleString('en-US')}</b> kcal</span>
