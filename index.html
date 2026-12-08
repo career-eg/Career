@@ -5515,6 +5515,29 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .sl-sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .sl-sec h4{margin:0 0 6px;font-size:13px;color:var(--terra);font-weight:800}
 .sl-sec p{margin:0;font-size:15px;line-height:1.85;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+/* notes that must stay visible (form-hint is hidden site-wide since v43) */
+.form-note{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.6;font-weight:600}
+/* sale photos */
+.sl-photo{position:relative;aspect-ratio:16/9;background:var(--sand)}
+.sl-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sl-count{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px}
+.sl-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:20px;margin-bottom:10px;scrollbar-width:none;background:var(--sand)}
+.sl-gallery::-webkit-scrollbar{display:none}
+.sl-gallery img{flex:0 0 100%;width:100%;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:center;cursor:zoom-in}
+.sl-dots{display:flex;justify-content:center;gap:6px;margin:-4px 0 12px}
+.sl-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.sl-dots i.on{background:var(--terra);width:18px;border-radius:99px}
+.sl-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.sl-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.sl-viewer button{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
+.ps-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.ps-photos:empty{display:none}
+.ps-ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sand)}
+.ps-ph img{width:100%;height:100%;object-fit:cover}
+.ps-ph button{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;cursor:pointer}
+.ps-ph span{position:absolute;bottom:4px;right:4px;background:var(--terra);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 7px}
+.ps-add{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:14px;font-weight:800;color:var(--sea);cursor:pointer;background:#fff}
+.ps-add[hidden]{display:none}
 /* ===== Comments (v84) ===== */
 .cm-box{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin-top:14px}
 .cm-head{font-weight:800;font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
@@ -6429,6 +6452,12 @@ html[dir="ltr"] #chatSendBtn{transform:none}
             <label class="form-label" data-i18n="field_sale_desc">تفاصيل مختصرة</label>
             <textarea class="form-textarea" id="ps_desc" rows="4" placeholder="مثال: موقع جيد، مرخصة، مناسبة لإدارة جديدة..."></textarea>
           </div>
+          <div class="form-group">
+            <label class="form-label">صور الصيدلية <small class="opt-tag">اختياري · لحد 6 صور</small></label>
+            <div class="ps-photos" id="psPhotos"></div>
+            <label class="ps-add"><input type="file" id="ps_photos" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="psAddPhotos(this)">📷 ضيف صور</label>
+            <div class="form-note">صور الواجهة والرفوف والشارع بتخلي الإعلان يتشاف أكتر. متحطش صور فيها أرقام تليفونات أو وشوش ناس.</div>
+          </div>
           <button type="submit" class="form-submit" id="psSubmit"><span data-i18n="btn_publish_sale">نشر الإعلان</span></button>
         </form>
       </div>
@@ -6474,7 +6503,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
           <div class="form-group">
             <label class="form-label">إيميلك لاستعادة كلمة السر <small class="opt-tag">اختياري</small></label>
             <input type="email" class="form-input" id="rp_email" dir="ltr" placeholder="name@gmail.com" autocomplete="email" inputmode="email">
-            <div class="form-hint">🔒 محدش بيشوفه غيرك. هيوصلك عليه كود تأكّده بيه، وبعدها لو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
+            <div class="form-note">🔒 محدش بيشوفه غيرك. هيوصلك عليه كود تأكّده بيه، وبعدها لو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="field_description">A short intro about the pharmacy</label>
@@ -6548,7 +6577,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
           <div class="form-group">
             <label class="form-label">إيميلك لاستعادة كلمة السر <small class="opt-tag">اختياري</small></label>
             <input type="email" class="form-input" id="rs_email" dir="ltr" placeholder="name@gmail.com" autocomplete="email" inputmode="email">
-            <div class="form-hint">🔒 محدش بيشوفه غيرك. هيوصلك عليه كود تأكّده بيه، وبعدها لو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
+            <div class="form-note">🔒 محدش بيشوفه غيرك. هيوصلك عليه كود تأكّده بيه، وبعدها لو نسيت كلمة السر بيوصلك عليه كود تغيّرها بيه.</div>
           </div>
           <div class="form-group">
             <label class="form-label">صورة البروفايل <small class="opt-tag">اختياري</small></label>
@@ -9640,6 +9669,17 @@ function renderSalesList(){
 }
 
 // ---- Sale listing helpers ----
+function slGalleryDots(){
+  const g = $('slGallery'), d = $('slDots'); if (!g || !d) return;
+  const i = Math.round(Math.abs(g.scrollLeft) / g.clientWidth);
+  [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
+}
+function slOpenPhoto(src){
+  const o = document.createElement('div');
+  o.className = 'sl-viewer'; o.onclick = () => o.remove();
+  o.innerHTML = `<img src="${escapeAttr(src)}" alt=""><button type="button" aria-label="قفل">✕</button>`;
+  document.body.appendChild(o);
+}
 function saleMoneyShort(n){
   n = Number(n) || 0;
   if (n >= 1e6){ const v = n / 1e6; return (v % 1 ? v.toFixed(v < 10 ? 2 : 1).replace(/\.?0+$/, '') : v) + ' مليون'; }
@@ -9662,7 +9702,6 @@ function saleFactsHTML(sale, full){
   const sell = Number(sale.asking_price) || 0, rent = Number(sale.monthly_rent) || 0, area = Number(sale.area_m2) || 0;
   const f = [];
   if (area) f.push(['المساحة', area.toLocaleString('en-US') + ' م²']);
-  if (sell && area) f.push(['سعر المتر', saleMoneyShort(Math.round(sell / area)) + ' ج.م']);
   if (sell && rent) f.push(['الإيجار الشهري', rent.toLocaleString('en-US') + ' ج.م']);
   return f.length ? `<div class="sl-facts">${f.map(([k, v]) => `<div class="sl-fact"><small>${k}</small><b>${escapeHTML(String(v))}</b></div>`).join('')}</div>` : '';
 }
@@ -9672,7 +9711,9 @@ function saleCardHTML(sale){
   rememberPost('sale', sale);
   const k = saleKind(sale);
   const owner = sale.pharmacies?.name || L('header_employer');
+  const imgs = (sale.images || []).map(safeImageUrl).filter(Boolean);
   return `<article class="sl-card sale-card-pro" onclick="go('pharmacy-sale','${sale.id}')">
+    ${imgs.length ? `<div class="sl-photo"><img src="${escapeAttr(imgs[0])}" alt="" loading="lazy" decoding="async">${imgs.length > 1 ? `<span class="sl-count">📷 ${imgs.length}</span>` : ''}</div>` : ''}
     <div class="sl-hero">
       <div class="sl-row"><span class="sl-type ${k.cls}">${k.label}</span><span class="sl-time">${timeAgo(sale.created_at)}</span></div>
       ${salePriceHTML(sale)}
@@ -9732,7 +9773,10 @@ function renderSaleDetail(sale){
   const msg = L('sale_contact_prefill').replace('{title}', sale.title);
   const waUrl = buildWhatsAppUrl(waNumber, msg);
   const k = saleKind(sale);
+  const imgs = (sale.images || []).map(safeImageUrl).filter(Boolean);
   container.innerHTML = `<div class="sl-detail">
+    ${imgs.length ? `<div class="sl-gallery" id="slGallery" onscroll="slGalleryDots()">${imgs.map((u, i) => `<img src="${escapeAttr(u)}" alt="صورة ${i + 1}" loading="${i ? 'lazy' : 'eager'}" onclick="slOpenPhoto(this.src)">`).join('')}</div>
+      ${imgs.length > 1 ? `<div class="sl-dots" id="slDots">${imgs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : ''}
     <div class="sl-hero">
       <div class="sl-row"><span class="sl-type ${k.cls}">${k.label}</span><span class="sl-time">${timeAgo(sale.created_at)}</span></div>
       ${salePriceHTML(sale)}
@@ -9757,7 +9801,32 @@ function renderSaleDetail(sale){
   loadComments('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id);
 }
 
+// ---- Optional listing photos (up to 6) ----
+function psAddPhotos(input){
+  state.psPhotos = state.psPhotos || [];
+  const files = [...(input.files || [])];
+  for (const f of files){
+    if (state.psPhotos.length >= 6){ toast('أقصى حاجة 6 صور', 'error'); break; }
+    try { validateAvatarFile(f); } catch(e){ toast(e.message, 'error'); continue; }
+    state.psPhotos.push({ file: f, url: URL.createObjectURL(f) });
+  }
+  input.value = '';
+  psRenderPhotos();
+}
+function psRemovePhoto(i){
+  const p = (state.psPhotos || [])[i]; if (p) URL.revokeObjectURL(p.url);
+  state.psPhotos.splice(i, 1); psRenderPhotos();
+}
+function psRenderPhotos(){
+  const box = $('psPhotos'); if (!box) return;
+  const ph = state.psPhotos || [];
+  box.innerHTML = ph.map((p, i) => `<div class="ps-ph"><img src="${p.url}" alt=""><button type="button" onclick="psRemovePhoto(${i})" aria-label="شيل الصورة">✕</button>${i === 0 ? '<span>الغلاف</span>' : ''}</div>`).join('');
+  const add = document.querySelector('.ps-add'); if (add) add.hidden = ph.length >= 6;
+}
+
 function clearSaleForm(){
+  (state.psPhotos || []).forEach(p => URL.revokeObjectURL(p.url));
+  state.psPhotos = []; psRenderPhotos();
   ['ps_title','ps_city','ps_address','ps_price','ps_rent','ps_area','ps_desc'].forEach(id => { const el = $(id); if (el) el.value = ''; });
   if ($('ps_gov')) $('ps_gov').value = '';
   if ($('ps_wa')) $('ps_wa').value = state.profile?.data?.whatsapp || '';
@@ -9796,6 +9865,15 @@ async function submitPostSale(e){
       description: $('ps_desc').value.trim() || null,
       is_active: true
     };
+    const photos = state.psPhotos || [];
+    if (photos.length){
+      const urls = [];
+      for (let i = 0; i < photos.length; i++){
+        btn.innerHTML = `<span class="spinner"></span> بنرفع الصور ${i + 1}/${photos.length}`;
+        urls.push(await uploadAvatarFile(photos[i].file, state.user.id, 'sale'));
+      }
+      payload.images = urls;
+    }
     const { error } = await sb.from('pharmacy_sales').insert(payload);
     if (error) throw error;
     toast(L('toast_sale_posted'), 'success');
@@ -11670,7 +11748,7 @@ async function shrinkImageFile(file, maxSide, type, quality){
 
 async function uploadAvatarFile(file, userId, role){
   validateAvatarFile(file);
-  file = /verification/i.test(String(role || ''))
+  file = /verification|sale/i.test(String(role || ''))
     ? await shrinkImageFile(file, 1600, 'image/jpeg', 0.85)
     : await shrinkImageFile(file, 480, 'image/webp', 0.82);
   if (file.size > 2 * 1024 * 1024) throw new Error('حجم الصورة لازم يكون أقل من 2MB.');
