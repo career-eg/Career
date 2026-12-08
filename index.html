@@ -2424,7 +2424,15 @@ html[dir="rtl"] .contact-box-text{font-family:var(--sans-ar);font-weight:800}
   transition:transform .18s ease, box-shadow .18s ease;
 }
 .wa-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(37,211,102,.45);color:#fff}
-.wa-btn::before{content:"💬";font-size:16px}
+.wa-btn::before{content:"";width:18px;height:18px;flex:0 0 18px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z'/%3E%3C/svg%3E") center/contain no-repeat}
+/* contact card: two equal buttons side by side */
+.contact-box{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.contact-box > *{grid-column:1/-1}
+.contact-box > .wa-btn,.contact-box > .chat-start-btn{grid-column:auto;width:100%;justify-content:center;margin:0;min-height:52px;padding:12px 10px;font-size:14px;box-shadow:none;white-space:nowrap}
+.contact-box > .wa-btn:not(:has(+ .chat-start-btn)),.contact-box > .wa-btn + :not(.chat-start-btn){grid-column:1/-1}
+.contact-box > .contact-box-text{margin-bottom:6px}
+.contact-box > .wa-note{margin-top:2px}
+@media (max-width:360px){.contact-box{grid-template-columns:1fr}.contact-box > .wa-btn,.contact-box > .chat-start-btn{grid-column:1/-1}}
 .wa-note{
   margin-top:10px;
   font-size:11px;
@@ -7843,8 +7851,8 @@ const T = {
     salary_negotiable:'يحدد على الخاص',
     fresh_graduate:'حديث التخرج',
     years_experience_lbl:'سنة خبرة',
-    contact_via_wa:'واتساب مباشر',
-    contact_msg_note:'هنفتح واتساب على رقم المعلن مباشرة برسالة جاهزة.',
+    contact_via_wa:'واتساب',
+    contact_msg_note:'واتساب بيفتح برسالة جاهزة — أو راسله هنا على CareerK.',
     contact_pharmacy_prefill:'السلام عليكم، أنا صيدلي وشفت إعلان وظيفة "{title}" على CareerK. حابب أتواصل معاكم بخصوص الفرصة.',
     contact_pharmacist_prefill:'السلام عليكم، أنا صاحب صيدلية وشفت بروفايلك على CareerK. حابب أتواصل معاك بخصوص فرصة عمل.',
     save_job:'حفظ',
@@ -10037,7 +10045,7 @@ function renderSaleDetail(sale){
     ${sale.address && String(sale.address).trim() !== String(sale.city || '').trim() ? `<div class="sl-sec"><h4>📍 ${L('location_lbl')}</h4><p>${escapeHTML(sale.address)}</p></div>` : ''}
     ${sale.description ? `<div class="sl-sec"><h4>📝 ${L('description_lbl')}</h4><p>${escapeHTML(sale.description)}</p></div>` : ''}
     <div class="contact-box">
-      <div class="contact-box-title">${L('contact_via_wa')}</div>
+      <div class="contact-box-title">تواصل مع المعلن</div>
       <div class="contact-box-text">${escapeHTML(sale.pharmacies?.name || sale.title)}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
@@ -11000,7 +11008,7 @@ function renderPharmacistDetail(p){
       <a class="save-btn" href="${escapeAttr(p.cv_link)}" target="_blank" rel="noopener">📄 ${L('view_cv')}</a>
     </div>`:''}
     <div class="contact-box">
-      <div class="contact-box-title">${L('contact_via_wa')}</div>
+      <div class="contact-box-title">تواصل مع الصيدلي</div>
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(p.user_id, '')}
