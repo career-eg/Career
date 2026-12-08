@@ -5538,6 +5538,42 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .ps-ph span{position:absolute;bottom:4px;right:4px;background:var(--terra);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 7px}
 .ps-add{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:14px;font-weight:800;color:var(--sea);cursor:pointer;background:#fff}
 .ps-add[hidden]{display:none}
+/* ===== Job listings — pro look (v86) ===== */
+.jb-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 16px 6px;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s;content-visibility:auto;contain-intrinsic-size:auto 260px}
+.jb-card:active{transform:scale(.995)}
+@media (hover:hover){.jb-card:hover{box-shadow:var(--shadow-2)}}
+.jb-head{display:flex;align-items:flex-start;gap:12px}
+.jb-logo{flex:none;width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--sea),#1b5e4f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;box-shadow:inset 0 -3px 0 rgba(255,138,0,.55)}
+.jb-hinfo{flex:1;min-width:0}
+.jb-title{margin:0;font-size:16.5px;font-weight:900;line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jb-co{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:13.5px;font-weight:800;color:var(--sea);min-width:0}
+.jb-co span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-loc{margin-top:3px;font-size:12.5px;color:var(--mute);font-weight:600}
+.jb-loc i{font-style:normal;margin:0 2px}
+.jb-new{flex:none;font-size:11px;font-weight:900;color:#fff;background:var(--terra);border-radius:99px;padding:3px 9px}
+.jb-salary{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:12px;background:var(--terra-soft);border-radius:12px;padding:9px 12px}
+.jb-salary small{font-size:12px;font-weight:800;color:var(--terra)}
+.jb-salary b{font-size:18px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.jb-salary span{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.jb-salary.neg{background:var(--sand)}
+.jb-salary.neg b{font-size:14.5px;color:var(--ink-2)}
+.jb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.jb-chip{font-size:12.5px;font-weight:800;color:var(--sea);background:var(--sea-soft);border-radius:99px;padding:5px 10px}
+.jb-chip.mgr{color:#7c2d12;background:#ffedd5}
+.jb-desc{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jb-foot{margin-top:12px!important;padding-top:12px;border-top:1px dashed var(--line)}
+.jb-detail .jb-dhead{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow-1)}
+.jb-detail .jb-title{font-size:20px;-webkit-line-clamp:unset;display:block}
+.jb-detail .jb-logo{width:58px;height:58px;font-size:26px;border-radius:16px}
+.jb-meta-line{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute);font-weight:700}
+.jb-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.jb-fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.jb-fact.wide{grid-column:1/-1}
+.jb-fact small{display:block;font-size:11.5px;color:var(--mute);font-weight:700}
+.jb-fact b{display:block;font-size:15.5px;font-weight:900;color:var(--sea);margin-top:2px;font-variant-numeric:tabular-nums}
+.jb-fact.wide:first-child{background:var(--terra-soft);border-color:#ffd9b8}
+.jb-fact.wide:first-child b{color:var(--ink);font-size:19px}
+.jb-fact.mgr{background:#fff7ed;border-color:#fed7aa}
 /* ===== Comments (v84) ===== */
 .cm-box{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin-top:14px}
 .cm-head{font-weight:800;font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
@@ -9545,37 +9581,53 @@ function renderJobsList(){
   list.innerHTML = jobs.map(j => jobCardHTML(j)).join('');
 }
 
+// ---- Job listing helpers (pro look) ----
+function jobSalaryParts(j){
+  let a = Number(j.salary_min) || 0, b = Number(j.salary_max) || 0;
+  if (a && b && a > b) [a, b] = [b, a];           // typo guard: 90,000–10,000 → 10,000–90,000
+  const f = n => n.toLocaleString('en-US');
+  if (a && b && a !== b) return f(a) + ' – ' + f(b);
+  if (a && b) return f(a);
+  if (a) return 'من ' + f(a);
+  if (b) return 'لحد ' + f(b);
+  return '';
+}
+function jobLogoHTML(name){
+  const t = String(name || '').replace(/^\s*صيدلي[ةه]\s+/, '').trim();
+  return `<div class="jb-logo" aria-hidden="true">${escapeHTML((t[0] || '؟').toUpperCase())}</div>`;
+}
+function jobChipsHTML(j){
+  const c = [];
+  c.push(`<span class="jb-chip">🕐 ${escapeHTML(L('shift_' + j.shift_type))}</span>`);
+  c.push(`<span class="jb-chip">${j.min_experience > 0 ? '🎓 +' + escapeHTML(yearsAr(j.min_experience)) : '🌱 ' + escapeHTML(L('fresh_graduate'))}</span>`);
+  if (j.needs_registered_manager) c.push(`<span class="jb-chip mgr">🪪 ${escapeHTML(L('tag_registered_manager'))}</span>`);
+  return `<div class="jb-chips">${c.join('')}</div>`;
+}
+function jobIsNew(j){ return Date.now() - new Date(j.created_at).getTime() < 2 * 864e5; }
+
 function jobCardHTML(j){
   rememberPost('job', j);
   const pharmacyName = j.pharmacies?.name || '';
-  const salary = (j.salary_min || j.salary_max)
-    ? `<span class="job-tag salary"><b>${salaryRange(j)}</b>${L('salary_egp')}</span>`
-    : `<span class="job-tag salary neg">💬 ${L('salary_negotiable')}</span>`;
-  const exp = j.min_experience > 0
-    ? `<span class="job-tag exp">+${yearsAr(j.min_experience)}</span>`
-    : `<span class="job-tag exp">${L('fresh_graduate')}</span>`;
-  return `<div class="job-card" onclick="go('job','${j.id}')">
-    <div class="job-header">
-      <div>
-        <h3 class="job-title">${escapeHTML(j.title)}</h3>
-        <div class="job-pharmacy">${escapeHTML(pharmacyName)}</div>
+  const sal = jobSalaryParts(j);
+  return `<article class="jb-card" onclick="go('job','${j.id}')">
+    <div class="jb-head">
+      ${jobLogoHTML(pharmacyName)}
+      <div class="jb-hinfo">
+        <h3 class="jb-title">${escapeHTML(j.title)}</h3>
+        <div class="jb-co"><span>${escapeHTML(pharmacyName)}</span>${teamBadgeHTML(j.pharmacies?.user_id)}</div>
+        <div class="jb-loc">📍 ${gov(j.governorate)}${j.city ? ' · ' + escapeHTML(j.city) : ''} <i>·</i> ${timeAgo(j.created_at)}</div>
       </div>
-      <div class="job-badge-time">${timeAgo(j.created_at)}</div>
+      ${jobIsNew(j) ? '<span class="jb-new">جديد</span>' : ''}
     </div>
-    <div class="job-meta">
-      <span class="job-tag gov">📍 ${gov(j.governorate)}${j.city ? ' · '+escapeHTML(j.city):''}</span>
-      <span class="job-tag shift">🕐 ${L('shift_'+j.shift_type)}</span>
-      ${salary}
-      ${exp}
-      ${j.needs_registered_manager ? `<span class="job-tag">🪪 ${L('tag_registered_manager')}</span>` : ''}
-    </div>
-    ${j.description ? '<p class="job-excerpt">'+escapeHTML(j.description)+'</p>':''}
-    <div class="job-footer">
+    <div class="jb-salary ${sal ? '' : 'neg'}">${sal ? `<small>المرتب</small><b>${sal}</b><span>ج.م</span>` : `<b>💬 ${escapeHTML(L('salary_negotiable'))}</b>`}</div>
+    ${jobChipsHTML(j)}
+    ${j.description ? '<p class="jb-desc">' + escapeHTML(j.description) + '</p>' : ''}
+    <div class="jb-foot job-footer">
       ${waButtonHTML(j.pharmacies?.whatsapp, L('contact_pharmacy_prefill').replace('{title}', j.title), 'job', j.id)}
       ${chatChipHTML(j.pharmacies?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('job','${j.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
     </div>
-  </div>`;
+  </article>`;
 }
 
 function salaryRange(j){
@@ -10385,24 +10437,28 @@ function renderJobDetail(j){
   const isSaved = state.savedJobIds.has(j.id);
   const canSave = state.profile?.role === 'pharmacist';
   const container = $('jobDetailContent');
-  container.innerHTML = `<div class="detail-card">
-    <h1 class="detail-title">${escapeHTML(j.title)}</h1>
-    <div class="detail-pharmacy">🏥 ${escapeHTML(p?.name || '')}</div>
-    <div class="detail-meta job-meta">
-      <span class="job-tag gov">📍 ${gov(j.governorate)}${j.city ? ' · '+escapeHTML(j.city):''}</span>
-      <span class="job-tag shift">🕐 ${L('shift_'+j.shift_type)}</span>
-      ${(j.salary_min || j.salary_max) ? '<span class="job-tag salary"><b>'+salaryRange(j)+'</b>'+L('salary_egp')+'</span>':'<span class="job-tag salary neg">💬 '+L('salary_negotiable')+'</span>'}
-      <span class="job-tag exp">${j.min_experience > 0 ? '+' + yearsAr(j.min_experience) : L('fresh_graduate')}</span>
-      ${j.needs_registered_manager ? `<span class="job-tag">🪪 ${L('tag_registered_manager')}</span>` : ''}
+  const sal = jobSalaryParts(j);
+  container.innerHTML = `<div class="jb-detail">
+    <div class="jb-dhead">
+      <div class="jb-head">
+        ${jobLogoHTML(p?.name)}
+        <div class="jb-hinfo">
+          <h1 class="jb-title">${escapeHTML(j.title)}</h1>
+          <div class="jb-co"><span>${escapeHTML(p?.name || '')}</span>${teamBadgeHTML(p?.user_id)}</div>
+          <div class="jb-loc">📍 ${gov(j.governorate)}${j.city ? ' · ' + escapeHTML(j.city) : ''}</div>
+        </div>
+        ${jobIsNew(j) ? '<span class="jb-new">جديد</span>' : ''}
+      </div>
+      <div class="jb-meta-line">🕒 اتنشرت ${timeAgo(j.created_at)}${j.view_count ? ` · 👁 اتشافت ${Number(j.view_count).toLocaleString('en-US')} مرة` : ''}</div>
     </div>
-    ${j.description ? `<div class="detail-section">
-      <div class="detail-section-title">${L('description_lbl')}</div>
-      <div class="detail-section-body">${escapeHTML(j.description)}</div>
-    </div>`:''}
-    ${j.requirements ? `<div class="detail-section">
-      <div class="detail-section-title">${L('requirements_lbl')}</div>
-      <div class="detail-section-body">${escapeHTML(j.requirements)}</div>
-    </div>`:''}
+    <div class="jb-facts">
+      <div class="jb-fact wide"><small>المرتب</small><b>${sal ? sal + ' ج.م' : escapeHTML(L('salary_negotiable'))}</b></div>
+      <div class="jb-fact"><small>الشيفت</small><b>${escapeHTML(L('shift_' + j.shift_type))}</b></div>
+      <div class="jb-fact"><small>الخبرة</small><b>${j.min_experience > 0 ? '+' + escapeHTML(yearsAr(j.min_experience)) : escapeHTML(L('fresh_graduate'))}</b></div>
+      ${j.needs_registered_manager ? `<div class="jb-fact wide mgr"><small>مطلوب</small><b>🪪 ${escapeHTML(L('tag_registered_manager'))}</b></div>` : ''}
+    </div>
+    ${j.description ? `<div class="sl-sec"><h4>📝 ${L('description_lbl')}</h4><p>${escapeHTML(j.description)}</p></div>` : ''}
+    ${j.requirements ? `<div class="sl-sec"><h4>✅ ${L('requirements_lbl')}</h4><p>${escapeHTML(j.requirements)}</p></div>` : ''}
     <div class="contact-box">
       <div class="contact-box-title">${L('posted_by')}</div>
       <div class="contact-box-text">${escapeHTML(p?.name || '')}</div>
