@@ -5674,6 +5674,24 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
 .chat-bubble{max-width:78%;padding:8px 12px 6px;border-radius:16px;font-size:14.5px;line-height:1.55;word-wrap:break-word;overflow-wrap:anywhere;box-shadow:var(--shadow-1)}
 .chat-msg.me .chat-bubble{background:var(--sea);color:#fff;border-start-start-radius:4px}
 .chat-msg.them .chat-bubble{background:#fff;color:var(--ink);border-start-end-radius:4px}
+.chat-bubble{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chat-msg.has-rx{margin-bottom:14px}
+.chat-rx{position:absolute;bottom:-14px;inset-inline-start:8px;display:flex;gap:1px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 6px;font-size:13px;line-height:20px;box-shadow:var(--shadow-1)}
+.chat-edited{opacity:.75;font-style:italic}
+.chat-sheet-wrap{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.25);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.chat-sheet{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:10px;box-shadow:var(--shadow-3);margin-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.chat-sheet-rx{display:flex;justify-content:space-around;padding:6px 4px 10px;border-bottom:1px solid var(--line)}
+.chat-sheet-rx button{font-size:28px;background:none;border:0;border-radius:50%;width:46px;height:46px;cursor:pointer;transition:transform .12s}
+.chat-sheet-rx button:active{transform:scale(1.25)}
+.chat-sheet-rx button.on{background:var(--sea-soft)}
+.chat-sheet-row{display:block;width:100%;text-align:start;background:none;border:0;padding:13px 10px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;border-radius:12px}
+.chat-sheet-row small{font-weight:600;color:var(--mute);font-size:12px}
+.chat-sheet-row:active{background:var(--sand)}
+.chat-form{flex-wrap:wrap}
+.chat-form>textarea{flex:1;min-width:0}
+.chat-edit-bar{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--sea-soft);color:var(--sea);font-weight:800;font-size:13px;border-radius:12px;padding:6px 12px;margin-bottom:6px}
+.chat-edit-bar[hidden]{display:none}
+#chatForm .chat-edit-bar button{background:none!important;border:0!important;box-shadow:none!important;width:28px!important;height:28px!important;min-width:0!important;padding:0!important;font-size:16px!important;color:var(--sea)!important;cursor:pointer}
 .chat-msg-time{display:block;font-size:10.5px;opacity:.7;margin-top:3px;text-align:end}
 .chat-tick{letter-spacing:-2px;font-weight:900}
 .chat-tick.seen{color:#4fd1ff}
@@ -12209,6 +12227,12 @@ async function chatInit(){
           if (state.view === 'chats') chatLoadInbox();
         }
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'receiver_id=eq.' + state.user.id }, (payload) => {
+        // The other side edited a message they sent me.
+        const m = payload?.new; if (!m || !m.edited_at) return;
+        const x = state.chat.msgs.find(y => y.id === m.id);
+        if (x && (x.body !== m.body || x.edited_at !== m.edited_at)){ x.body = m.body; x.edited_at = m.edited_at; if (state.view === 'chat') chatRenderMsgs(true); }
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'sender_id=eq.' + state.user.id }, (payload) => {
         // The other side opened the chat -> turn my ✓ into ✓✓ right away.
         const m = payload?.new; if (!m || !m.read_at) return;
@@ -12334,6 +12358,7 @@ async function chatOpenThread(param){
   const [a, b] = admin ? String(param).split(':') : [state.user.id, String(param)];
   state.chat.other = admin ? null : b;
   state.chat.msgs = [];
+  if (state.chat.editing) chatCancelEdit();
   form.hidden = admin;
   $('chatAdminNote').hidden = !admin;
   $('chatGateNote').hidden = true;
@@ -12384,8 +12409,18 @@ async function chatFetchMsgs(a, b, admin, quiet){
     .order('created_at', { ascending: true }).limit(300);
   if (error) throw error;
   const rows = data || [];
-  const readN = r => r.filter(m => m.read_at).length;
-  if (quiet && rows.length === state.chat.msgs.length && readN(rows) === readN(state.chat.msgs)) return;
+  let reacts = [];
+  if (rows.length){
+    try {
+      const { data: rx } = await sb.from('chat_reactions').select('message_id,user_id,emoji').in('message_id', rows.map(m => m.id));
+      reacts = rx || [];
+    } catch(_){}
+  }
+  const rmap = {};
+  reacts.forEach(r => { (rmap[r.message_id] = rmap[r.message_id] || []).push(r); });
+  rows.forEach(m => { m.reactions = rmap[m.id] || []; });
+  const sig = r => r.map(m => m.id + (m.read_at ? 'r' : '') + (m.edited_at || '') + m.reactions.map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join('|');
+  if (quiet && sig(rows) === sig(state.chat.msgs)) return;
   const sameLen = rows.length === state.chat.msgs.length;
   state.chat.msgs = rows;
   state.chat.viewer = a;
@@ -12410,7 +12445,10 @@ function chatRenderMsgs(keepScroll){
     lastDay = day;
     const mine = m.sender_id === me;
     const tick = mine && !state.chat.adminMode ? (m.read_at ? ' <span class="chat-tick seen">✓✓</span>' : ' <span class="chat-tick">✓</span>') : '';
-    return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}"><div class="chat-bubble">${escapeHTML(m.body).replace(/\n/g, '<br>')}<span class="chat-msg-time">${chatTime(m.created_at)}${tick}</span></div></div>`;
+    const rx = (m.reactions || []);
+    const rxHTML = rx.length ? `<div class="chat-rx">${rx.map(r => `<span title="${r.user_id === state.user?.id ? 'انت' : ''}">${escapeHTML(r.emoji)}</span>`).join('')}${rx.length > 1 && rx[0].emoji === rx[1].emoji ? '' : ''}</div>` : '';
+    const edited = m.edited_at ? '<span class="chat-edited">اتعدلت · </span>' : '';
+    return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}${rx.length ? ' has-rx' : ''}"><div class="chat-bubble" ${state.chat.adminMode ? '' : `data-id="${escapeAttr(m.id)}" onclick="chatMsgMenu(this.dataset.id, event)"`}>${escapeHTML(m.body).replace(/\n/g, '<br>')}<span class="chat-msg-time">${edited}${chatTime(m.created_at)}${tick}</span>${rxHTML}</div></div>`;
   }).join('');
   list.scrollTop = keepScroll ? prevTop : list.scrollHeight;
 }
@@ -12426,6 +12464,7 @@ async function chatSend(ev){
   const body = (inp.value || '').trim();
   if (!body || !state.chat.other) return;
   if (body.length > 2000){ toast('الرسالة طويلة أوي (الحد 2000 حرف).', 'error'); return; }
+  if (state.chat.editing){ return chatSaveEdit(body); }
   btn.disabled = true;
   try {
     const { data, error } = await sb.from('chat_messages')
@@ -12447,6 +12486,78 @@ async function chatSend(ev){
       else openContactGate(state.user ? 'verify' : 'register');
     } else toast('الرسالة ما اتبعتتش — جرّب تاني.', 'error');
   } finally { btn.disabled = false; inp.focus(); }
+}
+// ---- Tap a message: reactions, edit (own, < 1 min), copy ----
+const CHAT_RX = ['👍','❤️','😂','😮','😢','🙏'];
+function chatMsgMenu(id, ev){
+  if (ev) ev.stopPropagation();
+  const m = state.chat.msgs.find(x => x.id === id); if (!m) return;
+  document.getElementById('chatSheet')?.remove();
+  const mine = m.sender_id === state.user?.id;
+  const canEdit = mine && (Date.now() - new Date(m.created_at).getTime()) < 60000;
+  const myRx = (m.reactions || []).find(r => r.user_id === state.user?.id)?.emoji;
+  const el = document.createElement('div');
+  el.id = 'chatSheet'; el.className = 'chat-sheet-wrap';
+  el.innerHTML = `<div class="chat-sheet" role="menu">
+      <div class="chat-sheet-rx">${CHAT_RX.map(e => `<button type="button" class="${e === myRx ? 'on' : ''}" onclick="chatReact('${id}','${e}')">${e}</button>`).join('')}</div>
+      ${canEdit ? `<button type="button" class="chat-sheet-row" onclick="chatStartEdit('${id}')">✏️ تعديل الرسالة <small>(متاح أول دقيقة بس)</small></button>` : ''}
+      <button type="button" class="chat-sheet-row" onclick="chatCopyMsg('${id}')">📋 نسخ</button>
+    </div>`;
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  document.body.appendChild(el);
+}
+async function chatReact(id, emoji){
+  document.getElementById('chatSheet')?.remove();
+  const m = state.chat.msgs.find(x => x.id === id); if (!m) return;
+  const me = state.user.id;
+  const had = (m.reactions || []).find(r => r.user_id === me);
+  m.reactions = (m.reactions || []).filter(r => r.user_id !== me);
+  if (!had || had.emoji !== emoji) m.reactions.push({ message_id: id, user_id: me, emoji });
+  chatRenderMsgs(true);
+  try {
+    const { data, error } = await sb.rpc('chat_react', { p_msg: id, p_emoji: emoji });
+    if (error || !data?.ok) throw error || new Error('x');
+  } catch(_){ toast('مقدرناش نحفظ الرد — جرّب تاني', 'error'); }
+}
+function chatCopyMsg(id){
+  document.getElementById('chatSheet')?.remove();
+  const m = state.chat.msgs.find(x => x.id === id); if (!m) return;
+  try { navigator.clipboard.writeText(m.body).then(() => toast('اتنسخت ✅')); } catch(_){}
+}
+function chatStartEdit(id){
+  document.getElementById('chatSheet')?.remove();
+  const m = state.chat.msgs.find(x => x.id === id); if (!m) return;
+  state.chat.editing = id;
+  const inp = $('chatInput'); inp.value = m.body; inp.focus();
+  let bar = $('chatEditBar');
+  if (!bar){
+    bar = document.createElement('div'); bar.id = 'chatEditBar'; bar.className = 'chat-edit-bar';
+    $('chatForm').prepend(bar);
+  }
+  bar.innerHTML = `<span>✏️ بتعدّل رسالة</span><button type="button" onclick="chatCancelEdit()" aria-label="إلغاء التعديل">✕</button>`;
+  bar.hidden = false;
+  clearTimeout(state.chat.editTimer);
+  const left = 60000 - (Date.now() - new Date(m.created_at).getTime());
+  state.chat.editTimer = setTimeout(() => { if (state.chat.editing === id){ chatCancelEdit(); toast('عدّت الدقيقة — مينفعش تعدّل الرسالة دي خلاص', 'error'); } }, Math.max(0, left + 10000));
+}
+function chatCancelEdit(){
+  state.chat.editing = null; clearTimeout(state.chat.editTimer);
+  const bar = $('chatEditBar'); if (bar) bar.hidden = true;
+  const inp = $('chatInput'); if (inp) inp.value = '';
+}
+async function chatSaveEdit(body){
+  const id = state.chat.editing, btn = $('chatSendBtn');
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('chat_edit_message', { p_id: id, p_body: body });
+    if (error) throw error;
+    if (!data?.ok){ toast(data?.error === 'too_late' ? 'عدّت الدقيقة — مينفعش تعدّل الرسالة دي خلاص' : 'التعديل ما اتحفظش', 'error'); chatCancelEdit(); return; }
+    const m = state.chat.msgs.find(x => x.id === id);
+    if (m){ m.body = data.body; m.edited_at = data.edited_at; }
+    chatCancelEdit();
+    chatRenderMsgs(true);
+  } catch(_){ toast('التعديل ما اتحفظش — جرّب تاني', 'error'); }
+  finally { btn.disabled = false; }
 }
 function chatLooksBlocked(other){
   const unverified = state.profile?.role === 'pharmacist' && state.profile?.data?.is_verified !== true;
