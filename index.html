@@ -5550,6 +5550,9 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.ck-dots-float{position:absolute;top:10px;left:10px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#e5ded3);background:rgba(255,255,255,.92);font-size:22px;font-weight:900;line-height:1;color:var(--ink-2);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ck-dots-float ~ * .jb-new,.ck-dots-float ~ * .sl-badge{margin-left:48px}
+.cm-meta button.cm-dots{font-size:16px;font-weight:900;letter-spacing:1px;padding:0 4px}
 .cy-dots{flex:0 0 auto;width:34px;height:34px;border:0;background:transparent;border-radius:50%;font-size:22px;font-weight:900;line-height:1;color:var(--ink-2);cursor:pointer;margin-inline-start:-4px}
 .cy-dots:active{background:var(--sand)}
 .cy-toggle{border:0;background:none;padding:6px 0 0;font:inherit;font-weight:800;font-size:14px;color:var(--terra);cursor:pointer}
@@ -10038,13 +10041,13 @@ function renderSaleDetail(sale){
       <div class="contact-box-text">${escapeHTML(sale.pharmacies?.name || sale.title)}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
-      ${reportLinkHTML('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id, sale.title)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row"><button type="button" class="share-big" onclick="sharePost('sale','${sale.id}')">📤 مشاركة الإعلان</button></div>
   </div>
   <div class="cm-box" id="cmBox"></div>`;
   loadComments('sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id);
+  ckAddDots(container, 'sale', sale.id, sale.seller_user_id || sale.pharmacies?.user_id, sale.title, 'sale');
 }
 
 // ---- Optional listing photos (up to 6) ----
@@ -10658,7 +10661,6 @@ function renderJobDetail(j){
       <div class="contact-box-text">${escapeHTML(p?.name || '')}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(p?.user_id, 'بخصوص وظيفة: ' + (j.title || ''))}
-      ${reportLinkHTML('job', j.id, p?.user_id, j.title)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
     <div class="detail-actions-row">
@@ -10670,6 +10672,7 @@ function renderJobDetail(j){
   </div>
   <div class="cm-box" id="cmBox"></div>`;
   loadComments('job', j.id, p?.user_id);
+  ckAddDots(container, 'job', j.id, p?.user_id, j.title, 'job');
 }
 
 async function toggleSave(jobId){
@@ -11001,11 +11004,11 @@ function renderPharmacistDetail(p){
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
       ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
       ${chatBtnHTML(p.user_id, '')}
-      ${reportLinkHTML('pharmacist', p.id, p.user_id, p.full_name)}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
   </div>`;
   hydrateProfileLikeButton('pharmacist', p.id);
+  ckAddDots(container, 'pharmacist', p.id, p.user_id, p.full_name, null);
 }
 
 function renderPharmacyDashboard(){
@@ -12808,7 +12811,7 @@ async function loadBlocks(){
 function isBlockedUser(uid){ return !!uid && !!state.blocked && state.blocked.has(uid); }
 function reportChipHTML(type, id, ownerId, label, cls){
   if (ownerId && state.user && state.user.id === ownerId) return '';
-  return `<button type="button" class="${cls || 'share-chip rb-chip'}" data-t="${type}" data-i="${escapeAttr(String(id || ''))}" data-u="${escapeAttr(ownerId || '')}" data-l="${escapeAttr(label || '')}" onclick="event.stopPropagation();openReportSheet(this.dataset)" aria-label="إبلاغ أو حظر" title="إبلاغ أو حظر">🚩</button>`;
+  return `<button type="button" class="${cls || 'share-chip rb-chip'}" data-t="${type}" data-i="${escapeAttr(String(id || ''))}" data-u="${escapeAttr(ownerId || '')}" data-l="${escapeAttr(label || '')}" onclick="event.stopPropagation();openReportSheet(this.dataset)" aria-label="خيارات" title="خيارات">⋮</button>`;
 }
 function reportLinkHTML(type, id, ownerId, label){
   if (ownerId && state.user && state.user.id === ownerId) return '';
@@ -13117,6 +13120,43 @@ async function cyHide(id, val){
   if (!data?.ok){ toast('حصلت مشكلة', 'error'); return; }
   toast(val ? 'اتخفى' : 'ظهر تاني'); cyLoadDetail(id);
 }
+// ---- Generic ⋮ menu (bottom sheet) ----
+function ckMenu(rows){
+  document.getElementById('chatSheet')?.remove();
+  state.ckMenuFns = rows.map(r => r.fn);
+  const el = document.createElement('div');
+  el.id = 'chatSheet'; el.className = 'chat-sheet-wrap';
+  el.innerHTML = `<div class="chat-sheet" role="menu">${rows.map((r, i) => `<button type="button" class="chat-sheet-row" style="${r.danger ? 'color:#b42318' : ''}" onclick="ckMenuRun(${i})">${r.ic} ${escapeHTML(r.t)}</button>`).join('')}</div>`;
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  document.body.appendChild(el);
+}
+function ckMenuRun(i){ document.getElementById('chatSheet')?.remove(); const f = (state.ckMenuFns || [])[i]; if (f) f(); }
+function ckAddDots(container, type, id, ownerId, label, shareKind){
+  if (!container) return;
+  container.style.position = 'relative';
+  container.querySelector(':scope > .ck-dots-float')?.remove();
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'ck-dots-float'; b.textContent = '⋮'; b.setAttribute('aria-label', 'خيارات');
+  b.onclick = (e) => {
+    e.stopPropagation();
+    const rows = [];
+    if (shareKind) rows.push({ ic: '📤', t: 'مشاركة', fn: () => sharePost(shareKind, id) });
+    const mine = ownerId && state.user && state.user.id === ownerId;
+    if (!mine) rows.push({ ic: '🚩', t: 'إبلاغ أو حظر', fn: () => openReportSheet({ t: type, i: String(id || ''), u: ownerId || '', l: label || '' }) });
+    if (!rows.length) rows.push({ ic: '✅', t: 'ده إعلانك — مفيش خيارات تانية', fn: () => {} });
+    ckMenu(rows);
+  };
+  container.prepend(b);
+}
+function cmMenu(cid){
+  const c = state.cm; const r = (c?.rows || []).find(x => x.id === cid); if (!r) return;
+  const mine = state.user && r.user_id === state.user.id;
+  const rows = [{ ic: '↩️', t: 'ردّ', fn: () => cmReply(r.parent_id || r.id, r.id) },
+                { ic: '📋', t: 'نسخ', fn: () => { try { navigator.clipboard.writeText(r.body); toast('اتنسخ'); } catch(_){} } }];
+  if (!mine) rows.push({ ic: '🚩', t: 'إبلاغ أو حظر', fn: () => openReportSheet({ t: 'comment', i: c.type + ':' + c.id + ':' + r.id, u: r.user_id, l: String(r.body).slice(0, 300) }) });
+  if (mine || state.cmAdmin) rows.push({ ic: '🗑️', t: 'حذف التعليق', fn: () => deleteComment(cid), danger: true });
+  ckMenu(rows);
+}
 // ---- ⋮ menu on a post ----
 function cyHiddenSet(){ try { return new Set(JSON.parse(localStorage.getItem('careerk_cy_hidden') || '[]')); } catch(_){ return new Set(); } }
 function cyMenu(id){
@@ -13314,8 +13354,7 @@ function renderComments(loading){
         <div class="cm-meta"><span>${timeAgo(r.created_at)}${r.is_hidden ? ' · مخفي' : ''}</span>
           <button type="button" class="${r.liked ? 'cm-liked' : ''}" onclick="cmLike('${escapeAttr(r.id)}')">${r.liked ? 'عجبني 👍' : 'أعجبني'}</button>
           <button type="button" onclick="cmReply('${escapeAttr(isReply ? r.parent_id : r.id)}','${escapeAttr(r.id)}')">ردّ</button>
-          ${mine || state.cmAdmin ? `<button type="button" onclick="deleteComment('${escapeAttr(r.id)}')">حذف</button>` : ''}
-          ${!mine ? `<button type="button" data-t="comment" data-i="${escapeAttr(c.type + ':' + c.id + ':' + r.id)}" data-u="${escapeAttr(r.user_id)}" data-l="${escapeAttr(String(r.body).slice(0, 300))}" onclick="openReportSheet(this.dataset)">إبلاغ</button>` : ''}
+          <button type="button" class="cm-dots" onclick="cmMenu('${escapeAttr(r.id)}')" aria-label="خيارات">⋯</button>
         </div>
       </div>
     </div>`;
