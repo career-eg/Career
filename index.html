@@ -5550,6 +5550,8 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.cy-dots{flex:0 0 auto;width:34px;height:34px;border:0;background:transparent;border-radius:50%;font-size:22px;font-weight:900;line-height:1;color:var(--ink-2);cursor:pointer;margin-inline-start:-4px}
+.cy-dots:active{background:var(--sand)}
 .cy-toggle{border:0;background:none;padding:6px 0 0;font:inherit;font-weight:800;font-size:14px;color:var(--terra);cursor:pointer}
 .cy-card.clamp .cy-body{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .cy-imgs{display:grid;gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
@@ -12982,6 +12984,7 @@ function cyCardHTML(p, full){
         <div class="cy-meta">${timeAgo(p.created_at)}${p.governorate ? ' · 📍 ' + escapeHTML(gov(p.governorate)) : ''}${p.is_hidden ? ' · مخفي' : ''}</div>
       </div>
       <span class="cy-tag ${p.kind}">${CY_KIND[p.kind]?.tag || ''}</span>
+      <button type="button" class="cy-dots" onclick="event.stopPropagation();cyMenu('${p.id}')" aria-label="خيارات">⋮</button>
     </div>
     ${p.kind === 'question' && p.is_solved ? '<span class="cy-solved">✔️ اتحلت</span>' : ''}
     <p class="cy-body" ${open}>${richText(p.body)}</p>
@@ -12992,12 +12995,7 @@ function cyCardHTML(p, full){
       ${full ? '' : `<button type="button" onclick="go('post','${p.id}')">💬 ${p.comments ? p.comments + ' ' : ''}تعليق</button>`}
       <button type="button" onclick="sharePost('post','${p.id}')">📤 مشاركة</button>
     </div>
-    ${full ? `<div class="cy-own">
-      ${mine && p.kind === 'question' ? `<button type="button" onclick="cySolve('${p.id}',${!p.is_solved})">${p.is_solved ? '↩️ لسه متحلتش' : '✔️ علّم إنها اتحلت'}</button>` : ''}
-      ${mine || state.cmAdmin ? `<button type="button" onclick="cyDelete('${p.id}')">🗑️ حذف</button>` : ''}
-      ${state.cmAdmin ? `<button type="button" onclick="cyHide('${p.id}',${!p.is_hidden})">${p.is_hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>` : ''}
-      ${!mine ? `<button type="button" data-t="post" data-i="${p.id}" data-u="${escapeAttr(p.user_id)}" data-l="${escapeAttr(String(p.body).slice(0, 300))}" onclick="openReportSheet(this.dataset)">🚩 إبلاغ</button>` : ''}
-    </div>` : ''}
+
   </article>`;
 }
 // **كلام** → bold (text is escaped first, so it's safe)
@@ -13032,6 +13030,7 @@ function cyRenderMe(){
 }
 async function cyLoad(more){
   const list = $('cyList'); if (!list) return;
+  if (state.user && state.cmAdmin === undefined){ state.cmAdmin = false; sb.rpc('is_real_admin').then(({ data }) => { state.cmAdmin = data === true; }, () => {}); }
   cyRenderMe();
   const c = state.cy;
   if (c.busy) return;
@@ -13043,7 +13042,8 @@ async function cyLoad(more){
     const { data, error } = await sb.rpc('community_feed', { p_kind: kind || null, p_before: before, p_limit: 20, p_id: null });
     if (error) throw error;
     if (kind !== c.kind) return;
-    const rows = (data || []).filter(r => !isBlockedUser(r.user_id));
+    const hid = cyHiddenSet();
+    const rows = (data || []).filter(r => !isBlockedUser(r.user_id) && !hid.has(r.id));
     c.rows = c.rows.concat(rows); c.done = (data || []).length < 20;
     list.innerHTML = c.rows.length ? c.rows.map(r => cyCardHTML(r)).join('')
       : `<div class="cy-empty">لسه مفيش بوستات هنا.<br>كن أول واحد يكتب 👆</div>`;
@@ -13117,20 +13117,75 @@ async function cyHide(id, val){
   if (!data?.ok){ toast('حصلت مشكلة', 'error'); return; }
   toast(val ? 'اتخفى' : 'ظهر تاني'); cyLoadDetail(id);
 }
+// ---- ⋮ menu on a post ----
+function cyHiddenSet(){ try { return new Set(JSON.parse(localStorage.getItem('careerk_cy_hidden') || '[]')); } catch(_){ return new Set(); } }
+function cyMenu(id){
+  const p = POSTS['post:' + id]; if (!p) return;
+  document.getElementById('chatSheet')?.remove();
+  const mine = state.user && p.user_id === state.user.id;
+  const admin = state.cmAdmin === true;
+  const row = (ic, t, fn, danger) => `<button type="button" class="chat-sheet-row" style="${danger ? 'color:#b42318' : ''}" onclick="document.getElementById('chatSheet')?.remove();${fn}">${ic} ${t}</button>`;
+  let h = '';
+  if (mine){
+    h += row('✏️', 'تعديل البوست', `cyStartEdit('${id}')`);
+    if (p.kind === 'question') h += row(p.is_solved ? '↩️' : '✔️', p.is_solved ? 'لسه متحلتش' : 'علّم إنها اتحلت', `cySolve('${id}',${!p.is_solved})`);
+  } else {
+    h += row('🙈', 'إخفاء البوست ده عندي', `cyHideForMe('${id}')`);
+  }
+  if (admin) h += row(p.is_hidden ? '👁️' : '🚫', p.is_hidden ? 'إظهار للكل (أدمن)' : 'إخفاء عن الكل (أدمن)', `cyHide('${id}',${!p.is_hidden})`);
+  h += row('📤', 'مشاركة', `sharePost('post','${id}')`);
+  if (!mine) h += `<button type="button" class="chat-sheet-row" data-t="post" data-i="${id}" data-u="${escapeAttr(p.user_id)}" data-l="${escapeAttr(String(p.body).slice(0, 300))}" onclick="document.getElementById('chatSheet')?.remove();openReportSheet(this.dataset)">🚩 إبلاغ</button>`;
+  if (mine || admin) h += row('🗑️', 'حذف البوست', `cyDelete('${id}')`, true);
+  const el = document.createElement('div');
+  el.id = 'chatSheet'; el.className = 'chat-sheet-wrap';
+  el.innerHTML = `<div class="chat-sheet" role="menu">${h}</div>`;
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  document.body.appendChild(el);
+  if (state.user && state.cmAdmin === undefined){
+    state.cmAdmin = false;
+    sb.rpc('is_real_admin').then(({ data }) => { state.cmAdmin = data === true; }, () => {});
+  }
+}
+function cyHideForMe(id){
+  const h = cyHiddenSet(); h.add(id);
+  try { localStorage.setItem('careerk_cy_hidden', JSON.stringify([...h].slice(-300))); } catch(_){}
+  state.cy.rows = state.cy.rows.filter(r => r.id !== id);
+  document.querySelectorAll(`.cy-card[data-id="${id}"]`).forEach(c => c.remove());
+  toast('اتخفى البوست من عندك 🙈');
+  if (state.view === 'post') go('community');
+}
+function cyStartEdit(id){
+  const p = POSTS['post:' + id]; if (!p) return;
+  state.cyEditId = id;
+  state.cyPhotos = (p.images || []).map(u => ({ remote: u, url: u }));
+  go('post-community');
+  setTimeout(() => {
+    $('cy_body').value = p.body || '';
+    if ($('cy_gov')) $('cy_gov').value = p.governorate || '';
+    cyRenderPhotos(); cyPickKind(p.kind);
+    document.querySelector('.cy-form h2').textContent = '✏️ تعديل البوست';
+    $('cyPublishBtn').innerHTML = '<span>حفظ التعديل</span>';
+  }, 30);
+}
 // ---- Composer ----
 function cyOpenComposer(){
   if (cyNeedTrust()) return;
+  if (state.cyEditId){ state.cyEditId = null; state.cyPhotos = []; if ($('cy_body')) $('cy_body').value = ''; }
+  const h = document.querySelector('.cy-form h2'); if (h) h.textContent = '✍️ بوست جديد';
+  if ($('cyPublishBtn')) $('cyPublishBtn').innerHTML = '<span>نشر</span>';
   go('post-community');
 }
 // Draft survives a page reload (Android can reload the app after picking a photo)
 const CY_DRAFT = 'careerk_cy_draft';
 function cySaveDraft(){
+  if (state.cyEditId) return;
   try {
     localStorage.setItem(CY_DRAFT, JSON.stringify({ kind: state.cyNewKind || 'question', body: $('cy_body')?.value || '',
       gov: $('cy_gov')?.value || '', imgs: (state.cyPhotos || []).filter(p => p.remote).map(p => p.remote) }));
   } catch(_){}
 }
 function cyRestoreDraft(){
+  if (state.cyEditId) return;
   let d = null; try { d = JSON.parse(localStorage.getItem(CY_DRAFT) || 'null'); } catch(_){}
   if (d && $('cy_body') && !$('cy_body').value) $('cy_body').value = d.body || '';
   if ($('cy_gov')) $('cy_gov').value = d?.gov || $('cy_gov').value || state.profile?.data?.governorate || '';
@@ -13176,6 +13231,16 @@ async function cySubmit(e){
   const btn = $('cyPublishBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
   try {
     const images = (state.cyPhotos || []).map(p => p.remote).filter(Boolean);
+    if (state.cyEditId){
+      const eid = state.cyEditId;
+      const { error } = await sb.from('community_posts').update({ kind: state.cyNewKind || 'question', body, images, governorate: $('cy_gov')?.value || null }).eq('id', eid);
+      if (error) throw error;
+      state.cyEditId = null; state.cyPhotos = []; $('cy_body').value = '';
+      delete POSTS['post:' + eid];
+      toast('اتحفظ التعديل ✅', 'success');
+      go('post', eid);
+      return;
+    }
     const { data, error } = await sb.from('community_posts').insert({
       user_id: state.user.id, kind: state.cyNewKind || 'question', body, images,
       governorate: $('cy_gov')?.value || null
@@ -13191,7 +13256,7 @@ async function cySubmit(e){
     if (/post_rate_limit/.test(msg)) toast('نشرت كتير في ساعة — استنى شوية 🙏', 'error');
     else if (/row-level security|violates/i.test(msg)) openContactGate('verify');
     else toast(msg.length < 120 ? msg : 'البوست ما اتنشرش — جرّب تاني', 'error');
-  } finally { btn.disabled = false; btn.innerHTML = '<span>نشر</span>'; }
+  } finally { btn.disabled = false; btn.innerHTML = state.cyEditId ? '<span>حفظ التعديل</span>' : '<span>نشر</span>'; }
 }
 
 // ===== Comments under listings (v84) =====
