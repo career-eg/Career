@@ -12984,7 +12984,7 @@ function cyCardHTML(p, full){
       <span class="cy-tag ${p.kind}">${CY_KIND[p.kind]?.tag || ''}</span>
     </div>
     ${p.kind === 'question' && p.is_solved ? '<span class="cy-solved">✔️ اتحلت</span>' : ''}
-    <p class="cy-body" ${open}>${escapeHTML(p.body)}</p>
+    <p class="cy-body" ${open}>${richText(p.body)}</p>
     <button type="button" class="cy-toggle" onclick="cyToggle(this)" hidden>عرض المزيد</button>
     ${imgs.length ? `<div class="cy-imgs n${imgs.length}">${imgs.map(u => `<img src="${escapeAttr(u)}" alt="" loading="lazy" onclick="event.stopPropagation();slOpenPhoto(this.src)">`).join('')}</div>` : ''}
     <div class="cy-acts">
@@ -13000,6 +13000,8 @@ function cyCardHTML(p, full){
     </div>` : ''}
   </article>`;
 }
+// **كلام** → bold (text is escaped first, so it's safe)
+function richText(t){ return escapeHTML(t).replace(/\*\*([^*\n][^*]*?)\*\*/g, '<b>$1</b>'); }
 // Long posts: "عرض المزيد" / "عرض أقل"
 function cyMarkLong(root){
   requestAnimationFrame(() => (root || document).querySelectorAll('.cy-card').forEach(card => {
@@ -13241,7 +13243,7 @@ function renderComments(loading){
             ${teamBadgeByRole(a.team)}
             ${c.ownerId && r.user_id === c.ownerId ? `<span class="cm-owner">${c.type === 'post' ? 'صاحب البوست' : 'صاحب الإعلان'}</span>` : ''}
           </div>
-          <div class="cm-body">${escapeHTML(r.body)}</div>
+          <div class="cm-body">${richText(r.body)}</div>
           ${r.likes ? `<span class="cm-lk-n">👍 ${r.likes}</span>` : ''}
         </div>
         <div class="cm-meta"><span>${timeAgo(r.created_at)}${r.is_hidden ? ' · مخفي' : ''}</span>
