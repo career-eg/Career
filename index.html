@@ -5642,6 +5642,14 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cm-meta{display:flex;gap:12px;font-size:12px;color:#94a3b8;margin-top:4px;padding-inline-start:4px}
 .cm-meta button{background:none;border:0;color:#94a3b8;font:inherit;padding:0;cursor:pointer}
 .cm-meta button:hover{color:#475569}
+.cm-meta button.cm-liked{color:var(--terra,#e8692a);font-weight:800}
+.cm-bubble{position:relative}
+.cm-lk-n{position:absolute;bottom:-10px;left:8px;background:#fff;border-radius:99px;padding:1px 7px;font-size:11.5px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#334155}
+.cm-replies{margin:8px 0 4px;padding-inline-start:42px;display:flex;flex-direction:column;gap:12px}
+.cm-reply .cm-av{width:28px;height:28px;font-size:11px}
+.cm-replying{display:flex;align-items:center;gap:6px;margin-top:12px;background:#f1f5f9;border-radius:12px;padding:7px 12px;font-size:13px;color:#475569}
+.cm-replying b{color:#0f172a}
+.cm-replying button{margin-inline-start:auto;border:0;background:none;font-size:15px;cursor:pointer;color:#64748b}
 .cm-empty{color:#94a3b8;font-size:14px;text-align:center;padding:8px 0}
 .cm-form{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
 .cm-form textarea{flex:1;border:1px solid #d7dde3;border-radius:20px;padding:9px 14px;font:inherit;font-size:15px;resize:none;min-height:42px;max-height:140px;background:#fff}
@@ -13216,12 +13224,15 @@ function renderComments(loading){
   const box = $('cmBox'); const c = state.cm; if (!box || !c) return;
   const rows = (c.rows || []).filter(r => !isBlockedUser(r.user_id));
   const me = state.user?.id;
-  const item = r => {
+  const ids = new Set(rows.map(r => r.id));
+  const roots = rows.filter(r => !r.parent_id || !ids.has(r.parent_id));
+  const kids = {}; rows.forEach(r => { if (r.parent_id && ids.has(r.parent_id)) (kids[r.parent_id] = kids[r.parent_id] || []).push(r); });
+  const item = (r, isReply) => {
     const a = r.author || {};
     const mine = me && r.user_id === me;
     const av = safeImageUrl(a.avatar);
     const prof = a.role === 'pharmacist' && a.profile_id ? `onclick="go('pharmacist','${escapeAttr(a.profile_id)}')"` : '';
-    return `<div class="cm-item ${r.is_hidden ? 'hidden-c' : ''}">
+    return `<div class="cm-item ${isReply ? 'cm-reply' : ''} ${r.is_hidden ? 'hidden-c' : ''}" id="cm-${escapeAttr(r.id)}">
       <div class="cm-av" ${prof}>${av ? `<img src="${escapeAttr(av)}" alt="" loading="lazy">` : escapeHTML(initialsFromName(a.name || '؟'))}</div>
       <div style="flex:1;min-width:0">
         <div class="cm-bubble">
@@ -13231,29 +13242,55 @@ function renderComments(loading){
             ${c.ownerId && r.user_id === c.ownerId ? `<span class="cm-owner">${c.type === 'post' ? 'صاحب البوست' : 'صاحب الإعلان'}</span>` : ''}
           </div>
           <div class="cm-body">${escapeHTML(r.body)}</div>
+          ${r.likes ? `<span class="cm-lk-n">👍 ${r.likes}</span>` : ''}
         </div>
         <div class="cm-meta"><span>${timeAgo(r.created_at)}${r.is_hidden ? ' · مخفي' : ''}</span>
+          <button type="button" class="${r.liked ? 'cm-liked' : ''}" onclick="cmLike('${escapeAttr(r.id)}')">${r.liked ? 'عجبني 👍' : 'أعجبني'}</button>
+          <button type="button" onclick="cmReply('${escapeAttr(isReply ? r.parent_id : r.id)}','${escapeAttr(r.id)}')">ردّ</button>
           ${mine || state.cmAdmin ? `<button type="button" onclick="deleteComment('${escapeAttr(r.id)}')">حذف</button>` : ''}
           ${!mine ? `<button type="button" data-t="comment" data-i="${escapeAttr(c.type + ':' + c.id + ':' + r.id)}" data-u="${escapeAttr(r.user_id)}" data-l="${escapeAttr(String(r.body).slice(0, 300))}" onclick="openReportSheet(this.dataset)">إبلاغ</button>` : ''}
         </div>
       </div>
     </div>`;
   };
+  const thread = r => item(r, false) + ((kids[r.id] || []).length ? `<div class="cm-replies">${kids[r.id].map(k => item(k, true)).join('')}</div>` : '');
   let list;
   if (loading && !rows.length) list = '<div class="cm-empty"><span class="spinner"></span></div>';
   else if (c.failed && !rows.length) list = '<div class="cm-empty">مقدرناش نحمّل التعليقات دلوقتي.</div>';
-  else list = rows.length ? rows.map(item).join('') : '<div class="cm-empty">لسه مفيش تعليقات — كن أول واحد يعلّق.</div>';
+  else list = roots.length ? roots.map(thread).join('') : '<div class="cm-empty">لسه مفيش تعليقات — كن أول واحد يعلّق.</div>';
+  const rt = c.replyTo && rows.find(r => r.id === c.replyTo.show);
   let foot;
   if (!state.user) foot = `<div class="cm-gate"><span>سجّل دخول عشان تعلّق</span><button type="button" onclick="go('login')">دخول</button></div>`;
   else if (!cmCanWrite()) foot = `<div class="cm-gate"><span>التعليق متاح للحسابات الموثّقة ✅ بس</span><button type="button" onclick="openContactGate('verify')">وثّق حسابي</button></div>`;
-  else foot = `<form class="cm-form" onsubmit="sendComment(event)">
-      <textarea id="cmInput" rows="1" maxlength="1000" placeholder="اكتب تعليق…" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
+  else foot = `${rt ? `<div class="cm-replying">↩️ بتردّ على <b>${escapeHTML(rt.author?.name || 'عضو')}</b><button type="button" onclick="cmCancelReply()" aria-label="إلغاء الرد">✕</button></div>` : ''}
+    <form class="cm-form" onsubmit="sendComment(event)">
+      <textarea id="cmInput" rows="1" maxlength="1000" placeholder="${rt ? 'اكتب ردّك…' : 'اكتب تعليق…'}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea>
       <button type="submit" id="cmSend" aria-label="إرسال">➤</button>
     </form>`;
   const keep = $('cmInput')?.value || '';
   box.innerHTML = `<div class="cm-head">💬 التعليقات ${rows.length ? `<span class="cm-n">${rows.length}</span>` : ''}</div>
     <div class="cm-list">${list}</div>${foot}`;
   if (keep && $('cmInput')) $('cmInput').value = keep;
+}
+function cmReply(rootId, showId){
+  if (!state.user){ go('login'); return; }
+  if (!cmCanWrite()){ openContactGate('verify'); return; }
+  state.cm.replyTo = { root: rootId, show: showId };
+  renderComments();
+  const inp = $('cmInput'); if (inp){ inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+function cmCancelReply(){ if (state.cm) state.cm.replyTo = null; renderComments(); }
+async function cmLike(cid){
+  if (!state.user){ go('login'); return; }
+  if (!cmCanWrite()){ openContactGate('verify'); return; }
+  const r = (state.cm?.rows || []).find(x => x.id === cid); if (!r) return;
+  const was = r.liked; r.liked = !was; r.likes = (r.likes || 0) + (was ? -1 : 1); renderComments();
+  try {
+    const { data, error } = await sb.rpc('comment_like', { p_comment: cid });
+    if (error || !data?.ok) throw error || new Error(data?.error);
+    r.liked = data.liked; r.likes = data.likes;
+  } catch(_){ r.liked = was; r.likes = (r.likes || 0) + (was ? 1 : -1); toast('مقدرناش نسجل الإعجاب', 'error'); }
+  renderComments();
 }
 async function sendComment(e){
   if (e) e.preventDefault();
@@ -13264,11 +13301,15 @@ async function sendComment(e){
   if (!state.user){ go('login'); return; }
   btn.disabled = true;
   try {
-    const { error } = await sb.from('listing_comments').insert({ target_type: c.type, target_id: c.id, user_id: state.user.id, body });
+    const row = { target_type: c.type, target_id: c.id, user_id: state.user.id, body };
+    if (c.replyTo?.root) row.parent_id = c.replyTo.root;
+    const { error } = await sb.from('listing_comments').insert(row);
+    const newParent = row.parent_id; c.replyTo = null;
     if (error) throw error;
     inp.value = '';
     await loadComments(c.type, c.id, c.ownerId);
-    const list = document.querySelector('#cmBox .cm-list'); if (list) list.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const tgt = newParent ? document.querySelector('#cm-' + CSS.escape(newParent) + ' + .cm-replies')?.lastElementChild : document.querySelector('#cmBox .cm-list')?.lastElementChild;
+    tgt?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch(err){
     const msg = String(err?.message || err);
     if (/comment_rate_limit/.test(msg)) toast('بتعلّق كتير أوي — استنى شوية وجرّب تاني 🙏', 'error');
