@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CareerK — مجتمع الصيادلة والصيدليات في مصر</title>
 <meta name="theme-color" content="#0D3B3B">
 <meta name="description" content="CareerK — مجتمع الصيادلة والصيدليات في مصر. حساب واحد يجمع كل حاجة: وظائف، إعلانات، تسجيل مدير، وبيع أو إيجار الصيدليات — تواصل مباشر على واتساب.">
@@ -64,7 +64,7 @@
   --lh-relaxed:1.7;
 }
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
   font-family:var(--sans);
@@ -5479,7 +5479,7 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .re-err{color:#b91c1c;font-size:13px;margin-top:6px}
 
 /* ===== Pharmacy sale listings — pro look (v85) ===== */
-.sl-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s;content-visibility:auto;contain-intrinsic-size:auto 300px}
+.sl-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s}
 .sl-card:active{transform:scale(.995)}
 @media (hover:hover){.sl-card:hover{box-shadow:var(--shadow-2)}}
 .sl-hero{position:relative;background:linear-gradient(135deg,var(--sea) 0%,#11514f 60%,#1b5e4f 100%);color:#fff;padding:14px 16px 16px;overflow:hidden}
@@ -5539,7 +5539,7 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .ps-add{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:14px;font-weight:800;color:var(--sea);cursor:pointer;background:#fff}
 .ps-add[hidden]{display:none}
 /* ===== Job listings — pro look (v86) ===== */
-.jb-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 16px 6px;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s;content-visibility:auto;contain-intrinsic-size:auto 260px}
+.jb-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 16px 6px;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s}
 .jb-card:active{transform:scale(.995)}
 @media (hover:hover){.jb-card:hover{box-shadow:var(--shadow-2)}}
 .jb-head{display:flex;align-items:flex-start;gap:12px}
@@ -12221,6 +12221,7 @@ async function chatInit(){
         const m = payload?.new; if (!m) return;
         if (state.view === 'chat' && state.chat.other === m.sender_id && !state.chat.adminMode){
           chatPushMsg(m);
+          if (!document.hidden) ckDing();
           sb.rpc('chat_mark_read', { p_other: m.sender_id }).then(() => chatRefreshUnread());
         } else {
           chatRefreshUnread();
@@ -12393,7 +12394,7 @@ async function chatOpenThread(param){
       $('chatCantNote').hidden = !cant;
       gateEl.hidden = canSend || iBlocked || cant;
       form.hidden = !canSend;
-      if (canSend) setTimeout(() => $('chatInput')?.focus(), 150);
+      if (canSend && window.matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => $('chatInput')?.focus(), 150);
     }
     // Safety net if realtime is blocked on this network: poll every 20 s while the thread is open.
     state.chat.poll = setInterval(() => { if (state.view === 'chat') chatFetchMsgs(a, b, admin, true).catch(() => {}); else clearInterval(state.chat.poll); }, 7000);
@@ -12452,6 +12453,21 @@ function chatRenderMsgs(keepScroll){
   }).join('');
   list.scrollTop = keepScroll ? prevTop : list.scrollHeight;
 }
+// Keyboard opening/closing resizes the chat: stay pinned to the latest message instead of jumping.
+(function(){
+  let pinned = true;
+  const el = () => document.getElementById('chatThreadList');
+  const onResize = () => {
+    if (state.view !== 'chat') return;
+    const l = el(); if (!l) return;
+    if (pinned) l.scrollTop = l.scrollHeight;
+  };
+  const track = () => { const l = el(); if (l) pinned = l.scrollHeight - l.scrollTop - l.clientHeight < 80; };
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  document.addEventListener('focusin', (e) => { if (e.target && e.target.id === 'chatInput') { track(); requestAnimationFrame(onResize); } });
+  document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'chatThreadList') track(); }, { passive: true, capture: true });
+})();
 function chatPushMsg(m){
   if (state.chat.msgs.some(x => x.id === m.id)) return;
   state.chat.msgs.push(m);
@@ -13031,9 +13047,24 @@ async function pushForget(){
   } catch(_){}
 }
 
+// Short in-app "ding" when something arrives while CareerK is open on screen.
+let ckAudio = null;
+function ckDing(){
+  try {
+    ckAudio = ckAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ckAudio.currentTime;
+    [[880, 0], [1320, 0.12]].forEach(([f, d]) => {
+      const o = ckAudio.createOscillator(), g = ckAudio.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25);
+      o.connect(g); g.connect(ckAudio.destination); o.start(t + d); o.stop(t + d + 0.3);
+    });
+    if (navigator.vibrate) navigator.vibrate(60);
+  } catch(_){}
+}
 async function showPhoneNotification(n){
   if (!phoneNotifyEnabled()) return;
-  const opts = { body: n.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: n.ref_key || n.id || 'careerk', data: { link: n.link || '' }, dir: 'rtl', lang: 'ar' };
+  const opts = { body: n.body || '', icon: '/icon-192.png', badge: '/icon-96.png', tag: n.ref_key || n.id || 'careerk', renotify: true, silent: false, vibrate: [180, 80, 180], data: { link: n.link || '' }, dir: 'rtl', lang: 'ar' };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) return reg.showNotification(n.title || 'CareerK', opts);
@@ -13052,8 +13083,10 @@ function subscribeMyNotifications(){
         refreshNotifyBellBadge();
         renderNotifyPanelBody();
         if (n.kind === 'chat' && state.view === 'chat' && 'chat:' + state.chat.other === n.link) return;
-        if (document.hidden) showPhoneNotification(n);
-        else toast(String(n.title || 'تنبيه جديد').slice(0, 60));
+        // App in the background: the server push (sw.js) rings the phone; only fall back to a
+        // local notification when this device has no push subscription (avoids a silent duplicate).
+        if (document.hidden){ if (!state.pushEndpoint) showPhoneNotification(n); }
+        else { toast(String(n.title || 'تنبيه جديد').slice(0, 60)); ckDing(); }
       })
       .subscribe();
   } catch(err){ console.warn('[notif realtime]', err); }
