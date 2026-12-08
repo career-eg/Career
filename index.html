@@ -6482,10 +6482,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <input type="text" class="form-input" id="ps_city">
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" data-i18n="field_address_optional">العنوان المختصر</label>
-            <input type="text" class="form-input" id="ps_address" placeholder="المنطقة فقط بدون تفاصيل حساسة">
-          </div>
+          
           <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" data-i18n="field_asking_price">السعر المطلوب (جنيه)</label>
@@ -9990,7 +9987,7 @@ async function submitPostSale(e){
       title: $('ps_title').value.trim(),
       governorate: $('ps_gov').value,
       city: $('ps_city').value.trim() || null,
-      address: $('ps_address').value.trim() || null,
+      address: $('ps_address')?.value.trim() || null,
       asking_price: parseInt($('ps_price').value) || null,
       monthly_rent: parseInt($('ps_rent').value) || null,
       area_m2: parseInt($('ps_area').value) || null,
