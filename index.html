@@ -5550,6 +5550,7 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.cy-toggle{border:0;background:none;padding:6px 0 0;font:inherit;font-weight:800;font-size:14px;color:var(--terra);cursor:pointer}
 .cy-card.clamp .cy-body{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .cy-imgs{display:grid;gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
 .cy-imgs.n1{grid-template-columns:1fr}.cy-imgs.n2,.cy-imgs.n4{grid-template-columns:1fr 1fr}.cy-imgs.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
@@ -12964,7 +12965,7 @@ function cyCardHTML(p, full){
   const prof = a.role === 'pharmacist' && a.profile_id ? `onclick="event.stopPropagation();go('pharmacist','${escapeAttr(a.profile_id)}')"` : '';
   const imgs = (p.images || []).map(safeImageUrl).filter(Boolean).slice(0, 4);
   const mine = state.user && p.user_id === state.user.id;
-  const open = full ? '' : `onclick="go('post','${p.id}')"`;
+  const open = `onclick="cyToggle(this)"`;
   return `<article class="cy-card ${full ? '' : 'clamp'}" data-id="${p.id}">
     <div class="cy-top">
       <span ${prof}>${cyAvatar(a)}</span>
@@ -12976,6 +12977,7 @@ function cyCardHTML(p, full){
     </div>
     ${p.kind === 'question' && p.is_solved ? '<span class="cy-solved">✔️ اتحلت</span>' : ''}
     <p class="cy-body" ${open}>${escapeHTML(p.body)}</p>
+    <button type="button" class="cy-toggle" onclick="cyToggle(this)" hidden>عرض المزيد</button>
     ${imgs.length ? `<div class="cy-imgs n${imgs.length}">${imgs.map(u => `<img src="${escapeAttr(u)}" alt="" loading="lazy" onclick="event.stopPropagation();slOpenPhoto(this.src)">`).join('')}</div>` : ''}
     <div class="cy-acts">
       <button type="button" class="${p.liked ? 'liked' : ''}" onclick="cyLike('${p.id}',this)"><span class="lk">👍</span> <span class="n">${p.likes ? p.likes : ''}</span> أعجبني</button>
@@ -12989,6 +12991,28 @@ function cyCardHTML(p, full){
       ${!mine ? `<button type="button" data-t="post" data-i="${p.id}" data-u="${escapeAttr(p.user_id)}" data-l="${escapeAttr(String(p.body).slice(0, 300))}" onclick="openReportSheet(this.dataset)">🚩 إبلاغ</button>` : ''}
     </div>` : ''}
   </article>`;
+}
+// Long posts: "عرض المزيد" / "عرض أقل"
+function cyMarkLong(root){
+  requestAnimationFrame(() => (root || document).querySelectorAll('.cy-card').forEach(card => {
+    const b = card.querySelector('.cy-body'), t = card.querySelector('.cy-toggle'); if (!b || !t) return;
+    if (card.classList.contains('clamp')){
+      t.hidden = b.scrollHeight <= b.clientHeight + 2; t.textContent = 'عرض المزيد';
+    } else {
+      const lh = parseFloat(getComputedStyle(b).lineHeight) || 27;
+      const long = b.scrollHeight > lh * 7;
+      t.hidden = !long; t.textContent = 'عرض أقل'; card.dataset.long = long ? '1' : '';
+    }
+  }));
+}
+function cyToggle(el){
+  const card = el.closest('.cy-card'); if (!card) return;
+  const t = card.querySelector('.cy-toggle');
+  if (t.hidden && !card.classList.contains('clamp')) return;   // short post: nothing to fold
+  const fold = !card.classList.contains('clamp');
+  card.classList.toggle('clamp', fold);
+  t.hidden = false; t.textContent = fold ? 'عرض المزيد' : 'عرض أقل';
+  if (fold) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function cyRenderMe(){
   const el = $('cyMeAv'); if (!el) return;
@@ -13013,6 +13037,7 @@ async function cyLoad(more){
     c.rows = c.rows.concat(rows); c.done = (data || []).length < 20;
     list.innerHTML = c.rows.length ? c.rows.map(r => cyCardHTML(r)).join('')
       : `<div class="cy-empty">لسه مفيش بوستات هنا.<br>كن أول واحد يكتب 👆</div>`;
+    cyMarkLong(list);
   } catch(err){
     console.warn('[community]', err);
     if (!more) list.innerHTML = '<div class="cy-empty">مقدرناش نحمّل البوستات دلوقتي — اسحب لتحت وجرّب تاني.</div>';
@@ -13025,6 +13050,7 @@ async function cyLoadDetail(id){
   const box = $('cyDetail'); if (!box) return;
   const cached = POSTS['post:' + id];
   box.innerHTML = cached ? cyCardHTML(cached, true) + '<div class="cm-box" id="cmBox"></div>' : '<div class="cy-empty"><span class="spinner"></span></div>';
+  cyMarkLong(box);
   if (cached) loadComments('post', id, cached.user_id);
   try {
     const { data, error } = await sb.rpc('community_feed', { p_kind: null, p_before: null, p_limit: 1, p_id: id });
@@ -13035,6 +13061,7 @@ async function cyLoadDetail(id){
     const card = box.querySelector('.cy-card');
     const html = cyCardHTML(p, true);
     if (card) card.outerHTML = html; else { box.innerHTML = html + '<div class="cm-box" id="cmBox"></div>'; loadComments('post', id, p.user_id); }
+    cyMarkLong(box);
   } catch(err){ console.warn('[post]', err); }
 }
 function cyNeedTrust(){
