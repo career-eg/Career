@@ -5556,6 +5556,10 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .jb-salary b{font-size:18px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
 .jb-salary span{font-size:12.5px;font-weight:700;color:var(--ink-2)}
 .jb-salary.neg{background:var(--sand)}
+.jb-salary.hr{background:#e8f1ee}.jb-salary.hr small{color:var(--teal,#14524a)}
+.pay-pills{display:flex;flex-wrap:wrap;gap:8px}
+.pay-pills button{flex:1 1 calc(50% - 8px);padding:10px 8px;border-radius:12px;border:1.5px solid var(--line,#e5ded3);background:#fff;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.pay-pills button.on{border-color:var(--terra);background:var(--terra-soft);color:var(--ink)}
 .jb-salary.neg b{font-size:14.5px;color:var(--ink-2)}
 .jb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .jb-chip{font-size:12.5px;font-weight:800;color:var(--sea);background:var(--sea-soft);border-radius:99px;padding:5px 10px}
@@ -7086,14 +7090,23 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <option value="rotational" data-i18n="shift_rotational">Rotational</option>
             </select>
           </div>
+          <div class="form-group">
+            <label class="form-label">نوع الأجر</label>
+            <div class="pay-pills" id="pj_period" role="radiogroup">
+              <button type="button" data-v="month" class="on" onclick="pjSetPeriod('month')">📅 مرتب شهري</button>
+              <button type="button" data-v="hour" onclick="pjSetPeriod('hour')">⏱️ بالساعة</button>
+              <button type="button" data-v="day" onclick="pjSetPeriod('day')">☀️ باليومية</button>
+              <button type="button" data-v="shift" onclick="pjSetPeriod('shift')">🔁 بالشيفت</button>
+            </div>
+          </div>
           <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" data-i18n="field_salary_min">Salary from (EGP)</label>
-              <input type="number" class="form-input" id="pj_sal_min" min="0" step="500" placeholder="اختياري">
+              <input type="number" class="form-input" id="pj_sal_min" min="0" step="1" placeholder="اختياري">
             </div>
             <div class="form-group">
               <label class="form-label" data-i18n="field_salary_max">Salary to (EGP)</label>
-              <input type="number" class="form-input" id="pj_sal_max" min="0" step="500" placeholder="اختياري">
+              <input type="number" class="form-input" id="pj_sal_max" min="0" step="1" placeholder="اختياري">
             </div>
           </div>
           <div class="form-hint" data-i18n="field_salary_note" style="margin-top:-8px;margin-bottom:14px;">سيبهم فاضيين لو المرتب يتفق عليه — هيظهر "يحدد على الخاص".</div>
@@ -8858,7 +8871,7 @@ function hubPharmCard(p){
 function hubJobRow(j){
   const pharm = j.pharmacies?.name ? escapeHTML(j.pharmacies.name) + ' · ' : '';
   const loc = escapeHTML(gov(j.governorate) || '') + (j.city ? ' · ' + escapeHTML(j.city) : '');
-  const money = (j.salary_min || j.salary_max) ? `<span class="money">${salaryRange(j)} ${L('salary_egp')}</span>` : '';
+  const money = (j.salary_min || j.salary_max) ? `<span class="money">${salaryRange(j)} ${PAY[jobPeriod(j)].short}</span>` : '';
   const shiftLbl = j.shift_type ? L('shift_' + j.shift_type) : '';
   const shift = (shiftLbl && !/^shift_/.test(shiftLbl)) ? `<span>${shiftLbl}</span>` : '';
   return `<button type="button" class="hub-job" onclick="go('job','${j.id}')">
@@ -8872,7 +8885,20 @@ const HUB_POST_CTA = `<button type="button" class="hub-post-cta" onclick="startN
   <span><b>عندك صيدلية ومحتاج صيدلي؟</b><small>انشر وظيفتك في دقيقة، والصيادلة يكلموك واتساب</small></span>
   <span class="go">انشر ←</span></button>`;
 let hubLoadedAt = 0;
+function hubPaintCache(){
+  try {
+    if ($('hubStatPh')?.textContent !== '—') return;
+    const c = JSON.parse(localStorage.getItem('careerk_hub_cache') || 'null'); if (!c) return;
+    if ($('hubStatPh')) $('hubStatPh').textContent = c.ph;
+    if ($('hubStatVer')) $('hubStatVer').textContent = c.ver;
+    if ($('hubStatJobs')) $('hubStatJobs').textContent = c.jobs;
+    if ($('hubGovs') && c.govs) $('hubGovs').innerHTML = c.govs;
+    if ($('hubPharm') && c.pharm) $('hubPharm').innerHTML = c.pharm;
+    if ($('hubJobs') && c.jobsHtml) $('hubJobs').innerHTML = c.jobsHtml;
+  } catch(_){}
+}
 async function loadHomeHub(){
+  hubPaintCache();
   if (Date.now() - hubLoadedAt < 60000) return;
   hubLoadedAt = Date.now();
   const avail = 'looking_for_work.eq.true,available_manager_registration.eq.true,available_owner_registration.eq.true,available_for_training.eq.true';
@@ -8880,7 +8906,7 @@ async function loadHomeHub(){
     const [ph, ver, jb, allPh] = await Promise.all([
       sb.from('pharmacists').select('id,user_id,full_name,governorate,avatar_url,years_experience,is_verified,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,created_at', { count:'exact' }).or(avail).order('is_verified', { ascending:false }).order('created_at', { ascending:false }).limit(40),
       sb.from('pharmacists').select('id', { count:'exact', head:true }).eq('is_verified', true),
-      sb.from('jobs').select('id,title,governorate,city,shift_type,salary_min,salary_max,created_at,pharmacies(name)', { count:'exact' }).eq('is_active', true).order('created_at', { ascending:false }).limit(4),
+      sb.from('jobs').select('id,title,governorate,city,shift_type,salary_min,salary_max,salary_period,created_at,pharmacies(name)', { count:'exact' }).eq('is_active', true).order('created_at', { ascending:false }).limit(4),
       sb.from('pharmacists').select('id', { count:'exact', head:true })
     ]);
     const list = ph.data || [];
@@ -8898,6 +8924,11 @@ async function loadHomeHub(){
     loadHubRelief();
     const jobs = (jb.data || []).slice(0, 3);
     if ($('hubJobs')) $('hubJobs').innerHTML = jobs.map(hubJobRow).join('') + (jobs.length < 3 ? HUB_POST_CTA : '');
+    try {
+      localStorage.setItem('careerk_hub_cache', JSON.stringify({
+        ph: $('hubStatPh')?.textContent, ver: $('hubStatVer')?.textContent, jobs: $('hubStatJobs')?.textContent,
+        govs: $('hubGovs')?.innerHTML || '', pharm: $('hubPharm')?.innerHTML || '', jobsHtml: $('hubJobs')?.innerHTML || '' }));
+    } catch(_){}
   } catch (e) {
     hubLoadedAt = 0;
     console.warn('[CareerK hub]', e);
@@ -9386,6 +9417,7 @@ async function submitLogin(e){
 
 async function signOut(){
   await pushForget();   // this device stops getting this account's notifications
+  try { localStorage.removeItem('careerk_profile_cache'); } catch(_){}
   await sb.auth.signOut();
   state.user = null;
   state.profile = null;
@@ -9404,6 +9436,15 @@ async function signOut(){
   go('home');
 }
 
+// ⚡ Remember the signed-in member's profile so a refresh paints the signed-in look at once
+// (avatar, bell, chats tab, greeting) instead of the guest look until the network answers.
+function ckCacheProfile(){
+  try {
+    if (!state.user || !state.profile) return;
+    const d = Object.assign({}, state.profile.data); delete d.cv_data;
+    localStorage.setItem('careerk_profile_cache', JSON.stringify({ uid: state.user.id, role: state.profile.role, data: d }));
+  } catch(_){}
+}
 async function loadProfile(){
   if (!state.user) return;
   // Unified account: check pharmacist record first (primary type).
@@ -9417,6 +9458,7 @@ async function loadProfile(){
   ]);
   if (pharmacist){
     state.profile = { role: 'pharmacist', data: pharmacist };
+    ckCacheProfile();
     const [{ data: saved }] = await Promise.all([
       sb.from('saved_jobs').select('job_id').eq('pharmacist_id', pharmacist.id),
       notifP
@@ -9428,11 +9470,13 @@ async function loadProfile(){
   const pharmacy = pharmacyRes?.data;
   if (pharmacy){
     state.profile = { role: 'pharmacy', data: pharmacy };
+    ckCacheProfile();
     await notifP;
     return;
   }
   await notifP;
   state.profile = null;
+  try { localStorage.removeItem('careerk_profile_cache'); } catch(_){}
   state.notifications = [];
   state._myLinkedPharmacyId = null;
   state.jobAlerts = [];
@@ -9557,7 +9601,7 @@ async function loadJobs(){
   if (mode === 'skip') return;
   // ⚡ Fetch only the columns the card renders. Skipping large or unused fields
   // keeps the response snappy even when many jobs are in the DB.
-  const jobCols = 'id,title,description,requirements,governorate,city,shift_type,min_experience,salary_min,salary_max,needs_registered_manager,is_active,created_at,view_count';
+  const jobCols = 'id,title,description,requirements,governorate,city,shift_type,min_experience,salary_min,salary_max,salary_period,needs_registered_manager,is_active,created_at,view_count';
   let q = sb.from('jobs')
     .select(jobCols + ', pharmacies(name, whatsapp, user_id)')
     .eq('is_active', true)
@@ -9600,6 +9644,27 @@ function renderJobsList(){
 }
 
 // ---- Job listing helpers (pro look) ----
+const PAY = {
+  month:{ lbl:'المرتب',     unit:'ج.م / الشهر',  from:'المرتب من (جنيه)',     to:'المرتب إلى (جنيه)',     short:'ج/شهر' },
+  hour: { lbl:'سعر الساعة', unit:'ج.م / الساعة', from:'سعر الساعة من (جنيه)', to:'سعر الساعة إلى (جنيه)', short:'ج/ساعة' },
+  day:  { lbl:'اليومية',    unit:'ج.م / اليوم',  from:'اليومية من (جنيه)',    to:'اليومية إلى (جنيه)',    short:'ج/يوم' },
+  shift:{ lbl:'سعر الشيفت', unit:'ج.م / الشيفت', from:'سعر الشيفت من (جنيه)', to:'سعر الشيفت إلى (جنيه)', short:'ج/شيفت' }
+};
+// Old ads have no pay type: tiny numbers are surely per hour (nobody pays 150 a month)
+function jobPeriod(j){
+  if (PAY[j?.salary_period]) return j.salary_period;
+  const top = Math.max(Number(j?.salary_min) || 0, Number(j?.salary_max) || 0);
+  return top && top <= 300 ? 'hour' : 'month';
+}
+function pjSetPeriod(v){
+  if (!PAY[v]) v = 'month';
+  document.querySelectorAll('#pj_period button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const lab = id => document.querySelector('label[for="' + id + '"]') || $(id)?.closest('.form-group')?.querySelector('.form-label');
+  const a = lab('pj_sal_min'), b = lab('pj_sal_max');
+  if (a) a.textContent = PAY[v].from;
+  if (b) b.textContent = PAY[v].to;
+  state.pjPeriod = v;
+}
 function jobSalaryParts(j){
   let a = Number(j.salary_min) || 0, b = Number(j.salary_max) || 0;
   if (a && b && a > b) [a, b] = [b, a];           // typo guard: 90,000–10,000 → 10,000–90,000
@@ -9637,7 +9702,7 @@ function jobCardHTML(j){
       </div>
       ${jobIsNew(j) ? '<span class="jb-new">جديد</span>' : ''}
     </div>
-    <div class="jb-salary ${sal ? '' : 'neg'}">${sal ? `<small>المرتب</small><b>${sal}</b><span>ج.م</span>` : `<b>💬 ${escapeHTML(L('salary_negotiable'))}</b>`}</div>
+    <div class="jb-salary ${sal ? (jobPeriod(j) === 'month' ? '' : 'hr') : 'neg'}">${sal ? `<small>${PAY[jobPeriod(j)].lbl}</small><b>${sal}</b><span>${PAY[jobPeriod(j)].unit}</span>` : `<b>💬 ${escapeHTML(L('salary_negotiable'))}</b>`}</div>
     ${jobChipsHTML(j)}
     ${j.description ? '<p class="jb-desc">' + escapeHTML(j.description) + '</p>' : ''}
     <div class="jb-foot job-footer">
@@ -10470,7 +10535,7 @@ function renderJobDetail(j){
       <div class="jb-meta-line">🕒 اتنشرت ${timeAgo(j.created_at)}${j.view_count ? ` · 👁 اتشافت ${Number(j.view_count).toLocaleString('en-US')} مرة` : ''}</div>
     </div>
     <div class="jb-facts">
-      <div class="jb-fact wide"><small>المرتب</small><b>${sal ? sal + ' ج.م' : escapeHTML(L('salary_negotiable'))}</b></div>
+      <div class="jb-fact wide"><small>${PAY[jobPeriod(j)].lbl}</small><b>${sal ? sal + ' ' + PAY[jobPeriod(j)].unit : escapeHTML(L('salary_negotiable'))}</b></div>
       <div class="jb-fact"><small>الشيفت</small><b>${escapeHTML(L('shift_' + j.shift_type))}</b></div>
       <div class="jb-fact"><small>الخبرة</small><b>${j.min_experience > 0 ? '+' + escapeHTML(yearsAr(j.min_experience)) : escapeHTML(L('fresh_graduate'))}</b></div>
       ${j.needs_registered_manager ? `<div class="jb-fact wide mgr"><small>مطلوب</small><b>🪪 ${escapeHTML(L('tag_registered_manager'))}</b></div>` : ''}
@@ -10921,6 +10986,7 @@ function clearPostJobForm(){
   $('pj_shift').value = 'fulltime';
   $('pj_gov').value = '';
   if ($('pj_manager')) $('pj_manager').checked = false;
+  pjSetPeriod('month');
 }
 
 function updatePostJobMode(){
@@ -10946,6 +11012,7 @@ async function startEditJob(id){
   $('pj_shift').value = data.shift_type || 'fulltime';
   $('pj_sal_min').value = data.salary_min || '';
   $('pj_sal_max').value = data.salary_max || '';
+  pjSetPeriod(jobPeriod(data));
   $('pj_min_exp').value = data.min_experience || 0;
   $('pj_desc').value = data.description || '';
   $('pj_req').value = data.requirements || '';
@@ -10975,6 +11042,7 @@ async function submitPostJob(e){
       city: $('pj_city').value.trim() || null,
       salary_min: parseInt($('pj_sal_min').value) || null,
       salary_max: parseInt($('pj_sal_max').value) || null,
+      salary_period: state.pjPeriod || 'month',
       min_experience: parseInt($('pj_min_exp').value) || 0,
       description: $('pj_desc').value.trim() || null,
       requirements: $('pj_req').value.trim() || null,
@@ -11901,6 +11969,22 @@ async function init(){
   if (!likelyReturningUser){
     // Definite guest — render the auth-hero home card immediately for a fast paint.
     renderAuthArea();
+  } else {
+    // Returning member: paint the signed-in look from the last known profile right away;
+    // the real profile below replaces it a moment later.
+    hubPaintCache();   // last-known numbers right away, no "—" flash
+    try {
+      const c = JSON.parse(localStorage.getItem('careerk_profile_cache') || 'null');
+      const { data } = await sb.auth.getSession();
+      if (data?.session && c && c.uid === data.session.user.id){
+        state.user = data.session.user;
+        state.profile = { role: c.role, data: c.data };
+        renderAuthArea();
+        document.body.classList.add('auth-ready');
+        renderStats();
+        if (state.view === 'home') renderHomeAuthCard();
+      }
+    } catch(_){}
   }
   // Load the session behind a try/catch so any error during startup does NOT
   // clear the auth token — better to keep the user signed in on retry than to
@@ -12054,7 +12138,7 @@ function postShareData(kind, id){
   let lines = [], url = 'https://careerk.net/';
   if (kind === 'job'){
     url += '#job-' + id;
-    const sal = (o.salary_min || o.salary_max) ? salaryRange(o).trim() + ' ج' : 'المرتب بالاتفاق';
+    const sal = (o.salary_min || o.salary_max) ? PAY[jobPeriod(o)].lbl + ': ' + salaryRange(o).trim() + ' ' + PAY[jobPeriod(o)].short : 'المرتب بالاتفاق';
     lines = ['💼 مطلوب: ' + (o.title || 'صيدلي'),
       o.pharmacies?.name ? '🏥 ' + o.pharmacies.name : '',
       where ? '📍 ' + where : '',
