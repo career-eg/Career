@@ -7097,6 +7097,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <button type="button" data-v="month" class="on" onclick="pjSetPeriod('month')">📅 مرتب شهري</button>
               <button type="button" data-v="hour" onclick="pjSetPeriod('hour')">⏱️ سعر الساعة</button>
             </div>
+            <div class="form-note" id="pj_period_note" style="display:none;margin-top:8px">سعر الساعة الشهرية = ساعة كل يوم لمدة 26 يوم (مثلاً 1,500 جنيه).</div>
           </div>
           <div class="form-row-2">
             <div class="form-group">
@@ -9645,15 +9646,14 @@ function renderJobsList(){
 // ---- Job listing helpers (pro look) ----
 const PAY = {
   month:{ lbl:'المرتب',     unit:'ج.م / الشهر',  from:'المرتب من (جنيه)',     to:'المرتب إلى (جنيه)',     short:'ج/شهر' },
-  hour: { lbl:'سعر الساعة', unit:'ج.م / الساعة', from:'سعر الساعة من (جنيه)', to:'سعر الساعة إلى (جنيه)', short:'ج/ساعة' },
+  hour: { lbl:'سعر الساعة', unit:'ج.م للساعة الشهرية', from:'سعر الساعة الشهرية من (جنيه)', to:'سعر الساعة الشهرية إلى (جنيه)', short:'ج/ساعة شهرية' },
   day:  { lbl:'اليومية',    unit:'ج.م / اليوم',  from:'اليومية من (جنيه)',    to:'اليومية إلى (جنيه)',    short:'ج/يوم' },
   shift:{ lbl:'سعر الشيفت', unit:'ج.م / الشيفت', from:'سعر الشيفت من (جنيه)', to:'سعر الشيفت إلى (جنيه)', short:'ج/شيفت' }
 };
-// Old ads have no pay type: tiny numbers are surely per hour (nobody pays 150 a month)
+// Old ads have no pay type → monthly salary. "Hour" = the pharmacist monthly hour
+// (one hour every day for 26 days), e.g. 1,500.
 function jobPeriod(j){
-  if (PAY[j?.salary_period]) return j.salary_period;
-  const top = Math.max(Number(j?.salary_min) || 0, Number(j?.salary_max) || 0);
-  return top && top <= 300 ? 'hour' : 'month';
+  return PAY[j?.salary_period] ? j.salary_period : 'month';
 }
 function pjSetPeriod(v){
   if (!PAY[v]) v = 'month';
@@ -9663,6 +9663,7 @@ function pjSetPeriod(v){
   if (a) a.textContent = PAY[v].from;
   if (b) b.textContent = PAY[v].to;
   state.pjPeriod = v;
+  if ($('pj_period_note')) $('pj_period_note').style.display = v === 'hour' ? '' : 'none';
 }
 function jobSalaryParts(j){
   let a = Number(j.salary_min) || 0, b = Number(j.salary_max) || 0;
