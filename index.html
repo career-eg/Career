@@ -6401,24 +6401,24 @@ html[dir="ltr"] #chatSendBtn{transform:none}
 
   <section class="view" id="view-post-community" data-view="post-community" hidden>
     <div class="cy-wrap">
-      <form class="cy-form" onsubmit="cySubmit(event)">
+      <form class="cy-form" action="javascript:void(0)" onsubmit="event.preventDefault();return false;">
         <h2>✍️ بوست جديد</h2>
         <div class="cy-kinds" id="cyKinds">
           <button type="button" data-k="question" class="on" onclick="cyPickKind('question')"><b>❓</b>سؤال</button>
           <button type="button" data-k="shortage" onclick="cyPickKind('shortage')"><b>💊</b>نواقص</button>
           <button type="button" data-k="diary" onclick="cyPickKind('diary')"><b>📝</b>يوميات</button>
         </div>
-        <textarea id="cy_body" class="form-textarea" rows="6" maxlength="3000" required placeholder="اكتب سؤالك لزمايلك…"></textarea>
+        <textarea id="cy_body" class="form-textarea" rows="6" maxlength="3000" oninput="cySaveDraft()" placeholder="اكتب سؤالك لزمايلك…"></textarea>
         <div class="form-group" id="cyGovRow">
           <label class="form-label">المحافظة <small class="opt-tag" id="cyGovOpt">اختياري</small></label>
-          <select class="form-select" id="cy_gov"></select>
+          <select class="form-select" id="cy_gov" onchange="cySaveDraft()"></select>
         </div>
         <div class="form-group">
           <label class="form-label">صور <small class="opt-tag">اختياري · لحد 4 صور</small></label>
           <div class="ps-photos" id="cyPhotos"></div>
           <label class="ps-add" id="cyAdd"><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="cyAddPhotos(this)">📷 ضيف صور</label>
         </div>
-        <button type="submit" class="form-submit" id="cySubmit"><span>نشر</span></button>
+        <button type="button" class="form-submit" id="cyPublishBtn" onclick="cySubmit(event)"><span>نشر</span></button>
       </form>
     </div>
   </section>
@@ -8865,6 +8865,7 @@ function go(view, param){
   if (view === 'relief') { loadRelief(); }
   if (view === 'community') { cyLoad(); }
   if (view === 'post' && param) { cyLoadDetail(param); }
+  if (view === 'post-community') { setTimeout(cyRestoreDraft, 0); }
   if (view === 'chats') { chatLoadInbox(); }
   if (view === 'blocked') { loadBlockedList(); }
   if (view === 'reports') { loadReports(); }
@@ -13082,51 +13083,68 @@ async function cyHide(id, val){
 function cyOpenComposer(){
   if (cyNeedTrust()) return;
   go('post-community');
-  cyPickKind(state.cyNewKind || 'question');
-  if ($('cy_gov') && !$('cy_gov').value && state.profile?.data?.governorate) $('cy_gov').value = state.profile.data.governorate;
+}
+// Draft survives a page reload (Android can reload the app after picking a photo)
+const CY_DRAFT = 'careerk_cy_draft';
+function cySaveDraft(){
+  try {
+    localStorage.setItem(CY_DRAFT, JSON.stringify({ kind: state.cyNewKind || 'question', body: $('cy_body')?.value || '',
+      gov: $('cy_gov')?.value || '', imgs: (state.cyPhotos || []).filter(p => p.remote).map(p => p.remote) }));
+  } catch(_){}
+}
+function cyRestoreDraft(){
+  let d = null; try { d = JSON.parse(localStorage.getItem(CY_DRAFT) || 'null'); } catch(_){}
+  if (d && $('cy_body') && !$('cy_body').value) $('cy_body').value = d.body || '';
+  if ($('cy_gov')) $('cy_gov').value = d?.gov || $('cy_gov').value || state.profile?.data?.governorate || '';
+  if (d?.imgs?.length && !(state.cyPhotos || []).length) state.cyPhotos = d.imgs.map(u => ({ remote: u, url: u }));
   cyRenderPhotos();
+  cyPickKind(d?.kind || state.cyNewKind || 'question');
 }
 function cyPickKind(k){
   state.cyNewKind = k;
   document.querySelectorAll('#cyKinds button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   if ($('cy_body')) $('cy_body').placeholder = CY_KIND[k].ph;
   if ($('cyGovOpt')) $('cyGovOpt').textContent = k === 'shortage' ? 'عشان اللي جنبك يشوفوه' : 'اختياري';
+  cySaveDraft();
 }
 function cyAddPhotos(input){
   state.cyPhotos = state.cyPhotos || [];
   for (const f of [...(input.files || [])]){
     if (state.cyPhotos.length >= 4){ toast('أقصى حاجة 4 صور', 'error'); break; }
     try { validateAvatarFile(f); } catch(e){ toast(e.message, 'error'); continue; }
-    state.cyPhotos.push({ file: f, url: URL.createObjectURL(f) });
+    const ph = { url: URL.createObjectURL(f), busy: true };
+    state.cyPhotos.push(ph);
+    uploadAvatarFile(f, state.user?.id, 'post').then(u => { ph.remote = u; ph.busy = false; cyRenderPhotos(); cySaveDraft(); },
+      e => { state.cyPhotos = state.cyPhotos.filter(x => x !== ph); toast(e?.message || 'الصورة ما اترفعتش', 'error'); cyRenderPhotos(); });
   }
   input.value = ''; cyRenderPhotos();
 }
 function cyRemovePhoto(i){
   const p = (state.cyPhotos || [])[i]; if (p) URL.revokeObjectURL(p.url);
-  state.cyPhotos.splice(i, 1); cyRenderPhotos();
+  state.cyPhotos.splice(i, 1); cyRenderPhotos(); cySaveDraft();
 }
 function cyRenderPhotos(){
   const box = $('cyPhotos'); if (!box) return;
   const ph = state.cyPhotos || [];
-  box.innerHTML = ph.map((p, i) => `<div class="ps-ph"><img src="${p.url}" alt=""><button type="button" onclick="cyRemovePhoto(${i})" aria-label="شيل الصورة">✕</button></div>`).join('');
+  box.innerHTML = ph.map((p, i) => `<div class="ps-ph"><img src="${escapeAttr(p.url)}" alt="" style="${p.busy ? 'opacity:.45' : ''}">${p.busy ? '<span class="spinner" style="position:absolute;top:50%;left:50%;margin:-10px 0 0 -10px"></span>' : `<button type="button" onclick="cyRemovePhoto(${i})" aria-label="شيل الصورة">✕</button>`}</div>`).join('');
   if ($('cyAdd')) $('cyAdd').hidden = ph.length >= 4;
 }
 async function cySubmit(e){
-  e.preventDefault();
+  if (e) e.preventDefault();
   if (cyNeedTrust()) return;
+  if ((state.cyPhotos || []).some(p => p.busy)){ toast('استنى ثواني لحد ما الصور تترفع ⏳'); return; }
   const body = $('cy_body').value.trim();
   if (!body){ toast('اكتب حاجة الأول', 'error'); return; }
-  const btn = $('cySubmit'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  const btn = $('cyPublishBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
   try {
-    const images = [];
-    for (const p of (state.cyPhotos || [])) images.push(await uploadAvatarFile(p.file, state.user.id, 'post'));
+    const images = (state.cyPhotos || []).map(p => p.remote).filter(Boolean);
     const { data, error } = await sb.from('community_posts').insert({
       user_id: state.user.id, kind: state.cyNewKind || 'question', body, images,
       governorate: $('cy_gov')?.value || null
     }).select('id').single();
     if (error) throw error;
-    (state.cyPhotos || []).forEach(p => URL.revokeObjectURL(p.url));
     state.cyPhotos = []; $('cy_body').value = '';
+    try { localStorage.removeItem(CY_DRAFT); } catch(_){}
     toast('اتنشر 🎉', 'success');
     state.cy.kind = ''; document.querySelectorAll('#cyChips button').forEach(b => b.classList.toggle('on', b.dataset.k === ''));
     go('post', data.id);
