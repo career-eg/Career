@@ -5555,7 +5555,7 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-imgs.n1{grid-template-columns:1fr}.cy-imgs.n2,.cy-imgs.n4{grid-template-columns:1fr 1fr}.cy-imgs.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
 .cy-imgs.n3 img:first-child{grid-row:span 2}
 .cy-imgs img{width:100%;height:100%;object-fit:cover;aspect-ratio:1;cursor:zoom-in;background:var(--sand)}
-.cy-imgs.n1 img{aspect-ratio:4/3;max-height:420px}
+.cy-imgs.n1 img{aspect-ratio:auto;height:auto;max-height:640px;object-fit:contain}
 .cy-acts{display:flex;gap:6px;margin-top:12px;border-top:1px dashed var(--line,#e5ded3);padding-top:10px}
 .cy-acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;border-radius:12px;padding:8px 4px;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .cy-acts button:active{background:var(--sand)}
@@ -12978,7 +12978,7 @@ function cyCardHTML(p, full){
     ${imgs.length ? `<div class="cy-imgs n${imgs.length}">${imgs.map(u => `<img src="${escapeAttr(u)}" alt="" loading="lazy" onclick="event.stopPropagation();slOpenPhoto(this.src)">`).join('')}</div>` : ''}
     <div class="cy-acts">
       <button type="button" class="${p.liked ? 'liked' : ''}" onclick="cyLike('${p.id}',this)"><span class="lk">👍</span> <span class="n">${p.likes ? p.likes : ''}</span> أعجبني</button>
-      <button type="button" onclick="${full ? `$('cmInput')?.focus()` : `go('post','${p.id}')`}">💬 ${p.comments ? p.comments + ' ' : ''}تعليق</button>
+      ${full ? '' : `<button type="button" onclick="go('post','${p.id}')">💬 ${p.comments ? p.comments + ' ' : ''}تعليق</button>`}
       <button type="button" onclick="sharePost('post','${p.id}')">📤 مشاركة</button>
     </div>
     ${full ? `<div class="cy-own">
