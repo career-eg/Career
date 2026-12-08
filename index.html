@@ -5558,6 +5558,39 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+/* ===== Pharmacist profile (pro) ===== */
+.pf{background:#fffdf8;border-radius:26px;overflow:hidden;box-shadow:0 10px 34px rgba(13,59,59,.10);border:1px solid var(--line,#ece4d8);padding-bottom:18px}
+.pf-cover{height:132px;position:relative;overflow:hidden;background:radial-gradient(420px 220px at 12% 0%,rgba(242,106,22,.55),transparent 60%),linear-gradient(135deg,#06393a,#0f5550 60%,#14605a);}
+.pf-cover::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1.5px,transparent 1.5px);background-size:22px 22px}
+.pf-cover-k{position:absolute;right:-14px;bottom:-46px;font:900 170px/1 var(--sans-ar,system-ui);color:rgba(255,255,255,.06)}
+.pf-head{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 18px;margin-top:-64px;position:relative}
+.pf-av{position:relative;width:128px;height:128px;border-radius:36px;background:var(--sea-deep,#0d3b3b);border:5px solid #fffdf8;box-shadow:0 12px 30px rgba(13,59,59,.25);overflow:visible;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:42px}
+.pf-av img{width:100%;height:100%;object-fit:cover;border-radius:31px;cursor:zoom-in}
+.pf-live{position:absolute;bottom:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#22c55e;border:4px solid #fffdf8}
+.pf-name{margin:14px 0 6px;font-size:25px;font-weight:900;line-height:1.3;color:var(--ink,#1c1917)}
+.pf-badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:4px}
+.pf-role{margin-top:8px;font-weight:800;font-size:15px;color:var(--sea,#14524a)}
+.pf-loc{margin-top:4px;font-weight:700;font-size:14px;color:var(--mute,#78716c)}
+.pf-status{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:#e9f9ef;color:#15803d;border:1px solid #bbf0cf;border-radius:99px;padding:7px 14px;font-weight:900;font-size:13.5px}
+.pf-status i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pfPulse 1.8s infinite}
+@keyframes pfPulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 16px 4px}
+.pf-stats > div{background:#fff;border:1px solid var(--line,#ece4d8);border-radius:18px;padding:12px 6px;text-align:center}
+.pf-stats small{display:block;font-size:12px;font-weight:800;color:var(--mute,#78716c)}
+.pf-stats b{display:block;margin-top:4px;font-size:18px;font-weight:900;color:var(--ink,#1c1917);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-stats em{font-style:normal;font-size:12px;font-weight:800;color:var(--mute,#78716c)}
+.pf-sec{margin:12px 16px 0;background:#fff;border:1px solid var(--line,#ece4d8);border-radius:20px;padding:14px 16px}
+.pf-sec h3{margin:0 0 10px;font-size:15px;font-weight:900;color:var(--ink,#1c1917)}
+.pf-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pf-chips span{background:#f3f7f6;border:1px solid #dbe9e6;color:#14524a;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px}
+.pf-bio{margin:0;font-size:15px;line-height:1.85;color:var(--ink-2,#44403c);white-space:pre-wrap;word-break:break-word}
+.pf-facts{display:flex;align-items:center}
+.pf-facts small{display:block;font-size:12.5px;font-weight:800;color:var(--mute,#78716c)}
+.pf-facts b{display:block;margin-top:3px;font-size:16px;font-weight:900;direction:ltr;text-align:right}
+.pf-cv{padding:6px}
+.pf .contact-box{margin:16px 16px 0}
+.pf-since{text-align:center;margin-top:14px;font-size:12.5px;font-weight:700;color:var(--mute,#78716c)}
+@media (min-width:760px){.pf-cover{height:170px}.pf-name{font-size:30px}}
 .ck-dots-float{position:absolute;top:10px;left:10px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#e5ded3);background:rgba(255,255,255,.92);font-size:22px;font-weight:900;line-height:1;color:var(--ink-2);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .ck-dots-float ~ * .jb-new,.ck-dots-float ~ * .sl-badge{margin-left:48px}
 .cm-meta button.cm-dots{font-size:16px;font-weight:900;letter-spacing:1px;padding:0 4px}
@@ -10983,30 +11016,40 @@ function renderCvHtmlFromData(cv){
 function renderPharmacistDetail(p){
   const waNumber = (p.whatsapp || '').replace(/[^\d]/g,'');
   const msg = L('contact_pharmacist_prefill');
-  const waUrl = buildWhatsAppUrl(waNumber, msg);
-  const shifts = (p.available_shifts || []).map(s => `<span class="job-tag shift">${L('shift_'+s)}</span>`).join('');
   const container = $('pharmacistDetailContent');
-  container.innerHTML = `<div class="detail-card">
-    ${avatarBoxHTML(p.full_name, p.avatar_url, 'profile-photo-lg')}
-    <h1 class="detail-title">${escapeHTML(withDoctorPrefix(p.full_name))} ${verifiedBadgeHTML(p)}</h1>
-    <div class="detail-pharmacy">📍 ${gov(p.governorate)}${p.city ? ' · '+escapeHTML(p.city):''}</div>
-    <div class="detail-meta job-meta">
-      <span class="job-tag exp">${p.years_experience > 0 ? yearsAr(p.years_experience) : L('fresh_graduate')}</span>
-      ${shifts}
-      ${p.license_number ? '<span class="job-tag">🪪 '+escapeHTML(p.license_number)+'</span>':''}
-      ${p.looking_for_work ? `<span class="job-tag">💼 ${L('tag_available_for_work')}</span>` : ''}
-      ${p.available_manager_registration ? `<span class="job-tag">🪪 ${L('tag_available_manager')}</span>` : ''}
-      ${p.available_owner_registration ? `<span class="job-tag">🏥 متاح لتسجيل صاحب</span>` : ''}
-      ${p.available_for_training ? `<span class="job-tag">🎓 متاح للتدريب</span>` : ''}
+  const govName = gov(p.governorate);
+  const city = (p.city || '').trim();
+  const where = city && city !== govName ? `${govName} · ${escapeHTML(city)}` : govName;
+  const exp = p.years_experience > 0 ? yearsAr(p.years_experience) : L('fresh_graduate');
+  const shifts = (p.available_shifts || []).map(s => L('shift_' + s));
+  const avail = [
+    p.available_manager_registration ? ['🪪', L('tag_available_manager')] : null,
+    p.available_owner_registration ? ['🏥', 'متاح لتسجيل صاحب'] : null,
+    p.available_for_training ? ['🎓', 'متاح للتدريب'] : null,
+    ...shifts.map(t => ['🕐', t])
+  ].filter(Boolean);
+  let since = '';
+  try { if (p.created_at) since = new Date(p.created_at).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }); } catch(_){}
+  const av = safeImageUrl(p.avatar_url);
+  container.innerHTML = `<div class="pf">
+    <div class="pf-cover"><span class="pf-cover-k">K</span></div>
+    <div class="pf-head">
+      <div class="pf-av">${av ? `<img src="${escapeAttr(av)}" alt="${escapeAttr(p.full_name || '')}" loading="lazy" decoding="async" onclick="slOpenPhoto(this.src)">` : `<span>${escapeHTML(initialsFromName(p.full_name))}</span>`}${p.looking_for_work ? '<i class="pf-live" title="متاح للشغل"></i>' : ''}</div>
+      <h1 class="pf-name">${escapeHTML(withDoctorPrefix(p.full_name))}</h1>
+      <div class="pf-badges">${verifiedBadgeHTML(p)}</div>
+      <div class="pf-role">صيدلي · ${escapeHTML(exp)}</div>
+      <div class="pf-loc">📍 ${where}</div>
+      ${p.looking_for_work ? '<div class="pf-status"><i></i> متاح للشغل دلوقتي</div>' : ''}
     </div>
-    ${p.bio ? `<div class="detail-section">
-      <div class="detail-section-title">${L('about_lbl')}</div>
-      <div class="detail-section-body">${escapeHTML(p.bio)}</div>
-    </div>`:''}
-    ${p.cv_visible && p.cv_data ? renderCvSection(p.cv_data, p.full_name) : ''}
-    ${false && p.cv_link ? `<div class="detail-section">
-      <a class="save-btn" href="${escapeAttr(p.cv_link)}" target="_blank" rel="noopener">📄 ${L('view_cv')}</a>
-    </div>`:''}
+    <div class="pf-stats">
+      <div><small>الخبرة</small><b>${p.years_experience > 0 ? escapeHTML(String(p.years_experience)) + '<em> سنين</em>' : 'حديث'}</b></div>
+      <div><small>المحافظة</small><b>${escapeHTML(govName || '—')}</b></div>
+      <div><small>الشيفتات</small><b>${shifts.length ? shifts.length + '<em> متاحة</em>' : 'مرن'}</b></div>
+    </div>
+    ${avail.length ? `<section class="pf-sec"><h3>✨ متاح لـ</h3><div class="pf-chips">${avail.map(([i, t]) => `<span>${i} ${escapeHTML(t)}</span>`).join('')}</div></section>` : ''}
+    ${p.bio ? `<section class="pf-sec"><h3>👤 ${L('about_lbl')}</h3><p class="pf-bio">${escapeHTML(p.bio)}</p></section>` : ''}
+    ${p.license_number ? `<section class="pf-sec pf-facts"><div><small>🪪 رقم القيد بالنقابة</small><b>${escapeHTML(p.license_number)}</b></div></section>` : ''}
+    ${p.cv_visible && p.cv_data ? `<section class="pf-sec pf-cv">${renderCvSection(p.cv_data, p.full_name)}</section>` : ''}
     <div class="contact-box">
       <div class="contact-box-title">تواصل مع الصيدلي</div>
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
@@ -11014,6 +11057,7 @@ function renderPharmacistDetail(p){
       ${chatBtnHTML(p.user_id, '')}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
+    ${since ? `<div class="pf-since">عضو في CareerK من ${escapeHTML(since)}</div>` : ''}
   </div>`;
   hydrateProfileLikeButton('pharmacist', p.id);
   ckAddDots(container, 'pharmacist', p.id, p.user_id, p.full_name, null);
