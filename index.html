@@ -5477,6 +5477,44 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .re-btn:disabled{opacity:.55}
 .re-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#ecfdf5;border-radius:12px;padding:10px 12px;font-size:14px}
 .re-err{color:#b91c1c;font-size:13px;margin-top:6px}
+
+/* ===== Pharmacy sale listings — pro look (v85) ===== */
+.sl-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-1);margin-bottom:14px;cursor:pointer;transition:box-shadow .2s, transform .2s;content-visibility:auto;contain-intrinsic-size:auto 300px}
+.sl-card:active{transform:scale(.995)}
+@media (hover:hover){.sl-card:hover{box-shadow:var(--shadow-2)}}
+.sl-hero{position:relative;background:linear-gradient(135deg,var(--sea) 0%,#11514f 60%,#1b5e4f 100%);color:#fff;padding:14px 16px 16px;overflow:hidden}
+.sl-hero::after{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,138,0,.28),transparent 70%);pointer-events:none}
+.sl-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sl-type{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--terra);color:#fff;letter-spacing:.2px}
+.sl-type.rent{background:#fff;color:var(--sea)}
+.sl-time{font-size:11.5px;color:rgba(255,255,255,.72)}
+.sl-price{margin-top:10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.sl-price b{font-size:28px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.sl-price .cur{font-size:14px;font-weight:700;color:rgba(255,255,255,.85)}
+.sl-price .sub{flex-basis:100%;font-size:12px;color:rgba(255,255,255,.7);margin-top:1px}
+.sl-price.neg b{font-size:22px}
+.sl-loc{margin-top:8px;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.92)}
+.sl-body{padding:14px 16px 6px}
+.sl-title{margin:0;font-size:16px;font-weight:800;line-height:1.55;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sl-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0 4px}
+.sl-fact{background:var(--sand);border-radius:12px;padding:8px 10px;min-width:0}
+.sl-fact small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.sl-fact b{display:block;font-size:14.5px;color:var(--sea);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.sl-desc{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sl-owner{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px;color:var(--ink-2);font-weight:700}
+.sl-owner .ic{width:30px;height:30px;border-radius:10px;background:var(--terra-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.sl-owner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-foot{padding:10px 16px 14px}
+.sl-foot.job-footer{margin:0;border:0}
+/* detail */
+.sl-detail .sl-hero{border-radius:20px;padding:18px 18px 20px}
+.sl-detail .sl-price b{font-size:34px}
+.sl-dtitle{margin:12px 0 0;font-size:19px;font-weight:900;line-height:1.5;color:#fff}
+.sl-detail .sl-facts{margin:14px 0}
+.sl-detail .sl-fact{background:#fff;border:1px solid var(--line)}
+.sl-sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.sl-sec h4{margin:0 0 6px;font-size:13px;color:var(--terra);font-weight:800}
+.sl-sec p{margin:0;font-size:15px;line-height:1.85;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 /* ===== Comments (v84) ===== */
 .cm-box{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:14px;margin-top:14px}
 .cm-head{font-weight:800;font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
@@ -9601,31 +9639,57 @@ function renderSalesList(){
   list.innerHTML = sales.map(saleCardHTML).join('');
 }
 
+// ---- Sale listing helpers ----
+function saleMoneyShort(n){
+  n = Number(n) || 0;
+  if (n >= 1e6){ const v = n / 1e6; return (v % 1 ? v.toFixed(v < 10 ? 2 : 1).replace(/\.?0+$/, '') : v) + ' مليون'; }
+  if (n >= 1e3){ const v = n / 1e3; return (v % 1 ? v.toFixed(1).replace(/\.0$/, '') : v) + ' ألف'; }
+  return n.toLocaleString('en-US');
+}
+function saleKind(sale){
+  const s = Number(sale.asking_price) > 0, r = Number(sale.monthly_rent) > 0;
+  if (s && r) return { cls: '', label: '🏷 للبيع أو الإيجار' };
+  if (r) return { cls: 'rent', label: '🔑 للإيجار' };
+  return { cls: '', label: '🏷 للبيع' };
+}
+function salePriceHTML(sale){
+  const sell = Number(sale.asking_price) || 0, rent = Number(sale.monthly_rent) || 0;
+  if (sell) return `<div class="sl-price"><b>${sell.toLocaleString('en-US')}</b><span class="cur">ج.م</span><span class="sub">السعر المطلوب · ${saleMoneyShort(sell)} جنيه</span></div>`;
+  if (rent) return `<div class="sl-price"><b>${rent.toLocaleString('en-US')}</b><span class="cur">ج.م / شهريًا</span><span class="sub">الإيجار الشهري</span></div>`;
+  return `<div class="sl-price neg"><b>السعر بالاتفاق</b></div>`;
+}
+function saleFactsHTML(sale, full){
+  const sell = Number(sale.asking_price) || 0, rent = Number(sale.monthly_rent) || 0, area = Number(sale.area_m2) || 0;
+  const f = [];
+  if (area) f.push(['المساحة', area.toLocaleString('en-US') + ' م²']);
+  if (sell && area) f.push(['سعر المتر', saleMoneyShort(Math.round(sell / area)) + ' ج.م']);
+  if (sell && rent) f.push(['الإيجار الشهري', rent.toLocaleString('en-US') + ' ج.م']);
+  return f.length ? `<div class="sl-facts">${f.map(([k, v]) => `<div class="sl-fact"><small>${k}</small><b>${escapeHTML(String(v))}</b></div>`).join('')}</div>` : '';
+}
+function saleLocText(sale){ return `📍 ${gov(sale.governorate)}${sale.city ? ' · ' + escapeHTML(sale.city) : ''}`; }
+
 function saleCardHTML(sale){
   rememberPost('sale', sale);
-  const price = sale.asking_price ? Number(sale.asking_price).toLocaleString()+' '+L('salary_egp') : L('negotiable');
-  const rent = sale.monthly_rent ? Number(sale.monthly_rent).toLocaleString()+' '+L('salary_egp') : '';
-  return `<div class="job-card sale-card" onclick="go('pharmacy-sale','${sale.id}')">
-    <div class="job-header">
-      <div>
-        <h3 class="job-title">${escapeHTML(sale.title)}</h3>
-        <div class="job-pharmacy">🏪 ${escapeHTML(sale.pharmacies?.name || L('header_employer'))}</div>
-      </div>
-      <div class="job-badge-time">${timeAgo(sale.created_at)}</div>
+  const k = saleKind(sale);
+  const owner = sale.pharmacies?.name || L('header_employer');
+  return `<article class="sl-card sale-card-pro" onclick="go('pharmacy-sale','${sale.id}')">
+    <div class="sl-hero">
+      <div class="sl-row"><span class="sl-type ${k.cls}">${k.label}</span><span class="sl-time">${timeAgo(sale.created_at)}</span></div>
+      ${salePriceHTML(sale)}
+      <div class="sl-loc">${saleLocText(sale)}</div>
     </div>
-    <div class="job-meta">
-      <span class="job-tag gov">📍 ${gov(sale.governorate)}${sale.city ? ' · '+escapeHTML(sale.city):''}</span>
-      <span class="job-tag salary"><b class="sale-price">${price}</b></span>
-      ${rent ? '<span class="job-tag">🏷 '+L('rent_lbl')+': '+rent+'</span>' : ''}
-      ${sale.area_m2 ? '<span class="job-tag">📐 '+sale.area_m2+' م²</span>' : ''}
+    <div class="sl-body">
+      <h3 class="sl-title">${escapeHTML(sale.title)}</h3>
+      ${saleFactsHTML(sale, false)}
+      ${sale.description ? '<p class="sl-desc">' + escapeHTML(sale.description) + '</p>' : ''}
+      <div class="sl-owner"><span class="ic">🏪</span><span>${escapeHTML(owner)}</span>${teamBadgeHTML(sale.seller_user_id || sale.pharmacies?.user_id)}</div>
     </div>
-    ${sale.description ? '<p class="job-excerpt">'+escapeHTML(sale.description)+'</p>' : ''}
-    <div class="job-footer">
+    <div class="sl-foot job-footer">
       ${waButtonHTML(sale.whatsapp || sale.pharmacies?.whatsapp, L('sale_contact_prefill').replace('{title}', sale.title), 'pharmacy-sale', sale.id)}
       ${chatChipHTML(sale.seller_user_id || sale.pharmacies?.user_id, 'بخصوص إعلان: ' + (sale.title || ''))}
       <button type="button" class="share-chip" onclick="event.stopPropagation();sharePost('sale','${sale.id}')" aria-label="مشاركة">📤<span class="sc-t"> مشاركة</span></button>
     </div>
-  </div>`;
+  </article>`;
 }
 
 function applySalesFilters(){
@@ -9667,17 +9731,18 @@ function renderSaleDetail(sale){
   const waNumber = (sale.whatsapp || sale.pharmacies?.whatsapp || '').replace(/[^\d]/g,'');
   const msg = L('sale_contact_prefill').replace('{title}', sale.title);
   const waUrl = buildWhatsAppUrl(waNumber, msg);
-  container.innerHTML = `<div class="detail-card">
-    <h1 class="detail-title">${escapeHTML(sale.title)}</h1>
-    <div class="detail-pharmacy">🏪 ${escapeHTML(sale.pharmacies?.name || L('header_employer'))}</div>
-    <div class="detail-meta job-meta">
-      <span class="job-tag gov">📍 ${gov(sale.governorate)}${sale.city ? ' · '+escapeHTML(sale.city):''}</span>
-      <span class="job-tag salary"><b class="sale-price">${L('price_lbl')}: ${price}</b></span>
-      ${sale.monthly_rent ? '<span class="job-tag">🏷 '+L('rent_lbl')+': '+Number(sale.monthly_rent).toLocaleString()+' '+L('salary_egp')+'</span>' : ''}
-      ${sale.area_m2 ? '<span class="job-tag">📐 '+L('area_lbl')+': '+sale.area_m2+' م²</span>' : ''}
+  const k = saleKind(sale);
+  container.innerHTML = `<div class="sl-detail">
+    <div class="sl-hero">
+      <div class="sl-row"><span class="sl-type ${k.cls}">${k.label}</span><span class="sl-time">${timeAgo(sale.created_at)}</span></div>
+      ${salePriceHTML(sale)}
+      <h1 class="sl-dtitle">${escapeHTML(sale.title)}</h1>
+      <div class="sl-loc">${saleLocText(sale)}</div>
     </div>
-    ${sale.address ? `<div class="detail-section"><div class="detail-section-title">${L('location_lbl')}</div><div class="detail-section-body">${escapeHTML(sale.address)}</div></div>` : ''}
-    ${sale.description ? `<div class="detail-section"><div class="detail-section-title">${L('description_lbl')}</div><div class="detail-section-body">${escapeHTML(sale.description)}</div></div>` : ''}
+    ${saleFactsHTML(sale, true)}
+    <div class="sl-sec"><div class="sl-owner" style="margin:0;padding:0;border:0"><span class="ic">🏪</span><span>${escapeHTML(sale.pharmacies?.name || L('header_employer'))}</span>${teamBadgeHTML(sale.seller_user_id || sale.pharmacies?.user_id)}</div></div>
+    ${sale.address && String(sale.address).trim() !== String(sale.city || '').trim() ? `<div class="sl-sec"><h4>📍 ${L('location_lbl')}</h4><p>${escapeHTML(sale.address)}</p></div>` : ''}
+    ${sale.description ? `<div class="sl-sec"><h4>📝 ${L('description_lbl')}</h4><p>${escapeHTML(sale.description)}</p></div>` : ''}
     <div class="contact-box">
       <div class="contact-box-title">${L('contact_via_wa')}</div>
       <div class="contact-box-text">${escapeHTML(sale.pharmacies?.name || sale.title)}</div>
