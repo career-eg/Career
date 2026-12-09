@@ -13040,7 +13040,7 @@ function cyCardHTML(p, full){
     <div class="cy-top">
       <span ${prof}>${cyAvatar(a)}</span>
       <div class="cy-who">
-        <div class="cy-name"><span ${prof}>${escapeHTML(a.name || 'عضو CareerK')}</span>${a.verified && a.role === 'pharmacist' ? '<span class="verified-badge">✅ موثق</span>' : ''}${teamBadgeHTML(p.user_id)}</div>
+        <div class="cy-name"><span ${prof}>${escapeHTML(a.name || 'عضو CareerK')}</span>${a.role === 'platform' ? '<span class="verified-badge">✅ الحساب الرسمي</span>' : a.verified && a.role === 'pharmacist' ? '<span class="verified-badge">✅ موثق</span>' : ''}${p.user_id ? teamBadgeHTML(p.user_id) : ''}</div>
         <div class="cy-meta">${timeAgo(p.created_at)}${p.governorate ? ' · 📍 ' + escapeHTML(gov(p.governorate)) : ''}${p.is_hidden ? ' · مخفي' : ''}</div>
       </div>
       <span class="cy-tag ${p.kind}">${CY_KIND[p.kind]?.tag || ''}</span>
@@ -13231,7 +13231,7 @@ function cyMenu(id){
   }
   if (admin) h += row(p.is_hidden ? '👁️' : '🚫', p.is_hidden ? 'إظهار للكل (أدمن)' : 'إخفاء عن الكل (أدمن)', `cyHide('${id}',${!p.is_hidden})`);
   h += row('📤', 'مشاركة', `sharePost('post','${id}')`);
-  if (!mine) h += `<button type="button" class="chat-sheet-row" data-t="post" data-i="${id}" data-u="${escapeAttr(p.user_id)}" data-l="${escapeAttr(String(p.body).slice(0, 300))}" onclick="document.getElementById('chatSheet')?.remove();openReportSheet(this.dataset)">🚩 إبلاغ</button>`;
+  if (!mine && p.user_id) h += `<button type="button" class="chat-sheet-row" data-t="post" data-i="${id}" data-u="${escapeAttr(p.user_id)}" data-l="${escapeAttr(String(p.body).slice(0, 300))}" onclick="document.getElementById('chatSheet')?.remove();openReportSheet(this.dataset)">🚩 إبلاغ</button>`;
   if (mine || admin) h += row('🗑️', 'حذف البوست', `cyDelete('${id}')`, true);
   const el = document.createElement('div');
   el.id = 'chatSheet'; el.className = 'chat-sheet-wrap';
