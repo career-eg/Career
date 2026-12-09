@@ -5555,6 +5555,8 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-name{font-weight:900;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer}
 .cy-meta{font-size:12.5px;color:var(--mute);font-weight:700;margin-top:2px}
 .cy-tag{flex:0 0 auto;font-size:12px;font-weight:900;border-radius:99px;padding:4px 10px;background:var(--sand)}
+.cy-tag.tip{background:#fff4dc;color:#9a5b00}
+.cy-card.is-tip{border-color:#f5d9a3;background:linear-gradient(180deg,#fffaf0,#fff 120px)}
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
@@ -6445,6 +6447,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
         <button type="button" data-k="question" onclick="cySetKind('question')">❓ أسئلة</button>
         <button type="button" data-k="shortage" onclick="cySetKind('shortage')">💊 نواقص</button>
         <button type="button" data-k="diary" onclick="cySetKind('diary')">📝 يوميات</button>
+        <button type="button" data-k="tip" onclick="cySetKind('tip')">💡 معلومة اليوم</button>
       </div>
       <div id="cyList"></div>
       <button type="button" class="cy-more" id="cyMore" onclick="cyLoad(true)" hidden>عرض أكتر</button>
@@ -12271,6 +12274,7 @@ function tipForDate(list, d){
 async function renderDailyTip(){
   const sec = $('tipSec'), box = $('tipCard');
   if (!sec || !box) return;
+  if (!state.tipFocus){ sec.hidden = true; return; }   // T, Dec 10: the daily tip is posted in the community now
   const d = state.tipDate || cairoToday();
   const list = await loadTips();
   let t = tipForDate(list, d);
@@ -13012,7 +13016,8 @@ async function removeRecoveryEmail(){
 const CY_KIND = {
   question:{ tag:'❓ سؤال',  ph:'اكتب سؤالك لزمايلك… (مثلاً: بديل متاح لدوا كذا؟)' },
   shortage:{ tag:'💊 نواقص', ph:'اكتب اسم الدوا الناقص والتركيز، ومحتاجه فين…' },
-  diary:   { tag:'📝 يوميات', ph:'شارك موقف أو حاجة حصلت معاك في الصيدلية…' }
+  diary:   { tag:'📝 يوميات', ph:'شارك موقف أو حاجة حصلت معاك في الصيدلية…' },
+  tip:     { tag:'💡 معلومة اليوم', ph:'' }
 };
 state.cy = { kind:'', rows:[], done:false, busy:false };
 function cySetKind(k){
@@ -13031,7 +13036,7 @@ function cyCardHTML(p, full){
   const imgs = (p.images || []).map(safeImageUrl).filter(Boolean).slice(0, 4);
   const mine = state.user && p.user_id === state.user.id;
   const open = `onclick="cyToggle(this)"`;
-  return `<article class="cy-card ${full ? '' : 'clamp'}" data-id="${p.id}">
+  return `<article class="cy-card ${full ? '' : 'clamp'} ${p.kind === 'tip' ? 'is-tip' : ''}" data-id="${p.id}">
     <div class="cy-top">
       <span ${prof}>${cyAvatar(a)}</span>
       <div class="cy-who">
