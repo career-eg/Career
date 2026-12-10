@@ -5549,6 +5549,9 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-chips::-webkit-scrollbar{display:none}
 .cy-chips button{flex:0 0 auto;border:1.5px solid var(--line,#e5ded3);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .cy-chips button.on{background:var(--sea,#0f3b3a);border-color:var(--sea,#0f3b3a);color:#fff}
+.cy-chips{display:grid !important;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}
+.cy-chips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;border-radius:14px;font-size:12.5px;white-space:nowrap;min-width:0}
+.cy-chips button i{font-style:normal;font-size:18px;line-height:1.1}
 .cy-card{background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.04);border:1px solid var(--line,#eee6da)}
 .cy-top{display:flex;align-items:center;gap:10px}
 .cy-who{flex:1;min-width:0}
@@ -6455,11 +6458,11 @@ html[dir="ltr"] #chatSendBtn{transform:none}
         <span class="cy-av" id="cyMeAv">✍️</span><span class="cy-ph">اكتب حاجة لزمايلك…</span><span class="cy-cam">📷</span>
       </button>
       <div class="cy-chips" id="cyChips">
-        <button type="button" data-k="" class="on" onclick="cySetKind('')">الكل</button>
-        <button type="button" data-k="question" onclick="cySetKind('question')">❓ أسئلة</button>
-        <button type="button" data-k="shortage" onclick="cySetKind('shortage')">💊 نواقص</button>
-        <button type="button" data-k="diary" onclick="cySetKind('diary')">📝 يوميات</button>
-        <button type="button" data-k="tip" onclick="cySetKind('tip')">💡 معلومة اليوم</button>
+        <button type="button" data-k="" class="on" onclick="cySetKind('')"><i>🗂️</i>الكل</button>
+        <button type="button" data-k="question" onclick="cySetKind('question')"><i>❓</i>أسئلة</button>
+        <button type="button" data-k="shortage" onclick="cySetKind('shortage')"><i>💊</i>نواقص</button>
+        <button type="button" data-k="diary" onclick="cySetKind('diary')"><i>📝</i>يوميات</button>
+        <button type="button" data-k="tip" onclick="cySetKind('tip')"><i>💡</i>معلومة</button>
       </div>
       <div id="cyList"></div>
       <button type="button" class="cy-more" id="cyMore" onclick="cyLoad(true)" hidden>عرض أكتر</button>
