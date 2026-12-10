@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+/* Refresh: if we're going to reopen the last page, don't flash the home page first */
+(function(){try{
+  if (location.hash) return;
+  var r=JSON.parse(localStorage.getItem('careerk_last_view')||'null');
+  var skip={login:1,'register-pharmacist':1,'register-pharmacy':1,'forgot-password':1,home:1};
+  var signed=!!localStorage.getItem('career-eg-auth-session');
+  if (r && r.view && !skip[r.view] && signed && Date.now()-(r.ts||0) < 864e5){
+    document.documentElement.classList.add('ck-restore');
+    setTimeout(function(){document.documentElement.classList.remove('ck-restore')}, 6000);
+  }
+}catch(e){}})();
+</script>
+<style>html.ck-restore #view-home{display:none !important}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CareerK — مجتمع الصيادلة والصيدليات في مصر</title>
@@ -12178,8 +12192,16 @@ async function init(){
         document.body.classList.add('auth-ready');
         renderStats();
         if (state.view === 'home') renderHomeAuthCard();
+        // Reopen the last page right now (from cache) instead of after the network round-trip
+        if (document.documentElement.classList.contains('ck-restore')){
+          try {
+            const saved = JSON.parse(localStorage.getItem('careerk_last_view') || 'null');
+            if (saved?.view) go(saved.view, saved.param);
+          } catch(_){}
+        }
       }
     } catch(_){}
+    document.documentElement.classList.remove('ck-restore');
   }
   // Load the session behind a try/catch so any error during startup does NOT
   // clear the auth token — better to keep the user signed in on retry than to
