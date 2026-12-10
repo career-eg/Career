@@ -5563,6 +5563,9 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-chips::-webkit-scrollbar{display:none}
 .cy-chips button{flex:0 0 auto;border:1.5px solid var(--line,#e5ded3);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .cy-chips button.on{background:var(--sea,#0f3b3a);border-color:var(--sea,#0f3b3a);color:#fff}
+.chat-row-support{background:linear-gradient(90deg,#fff7ea,#fff);border-color:#f5d9a3 !important}
+.chat-support-tag{font-size:10.5px;font-weight:900;background:#fff0d6;color:#9a5b00;border-radius:99px;padding:1px 7px;margin-inline-start:4px}
+.chat-head-name small a{color:inherit;text-decoration:underline}
 .cy-chips{display:grid !important;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}
 .cy-chips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;border-radius:14px;font-size:12.5px;white-space:nowrap;min-width:0}
 .cy-chips button i{font-style:normal;font-size:18px;line-height:1.1}
@@ -12590,6 +12593,26 @@ function chatName(card){
   return pre + n + (card?.verified ? ' <span class="chat-vf">✅</span>' : '') + (card?.team ? ' ' + teamBadgeByRole(card.team) : '');
 }
 
+const CK_SUPPORT_ID = '00000000-0000-0000-0000-00000000c4c4';
+const CK_SUPPORT_EMAIL = 'careerk.support@gmail.com';
+function openSupportChat(ev){
+  if (ev) ev.stopPropagation();
+  if (!state.user){ openContactGate('register'); return; }
+  state.chat.context = null; state.chat.adminMode = false;
+  go('chat', CK_SUPPORT_ID);
+}
+function supportRowHTML(r){
+  const card = r?.other || { name:'CareerK', avatar:'https://careerk.net/icon-512.png', verified:true, role:'platform' };
+  return `<button type="button" class="chat-row chat-row-support ${r?.unread ? 'is-unread' : ''}" onclick="openSupportChat()">
+    <span class="chat-row-av">${chatAvatar(card)}</span>
+    <span class="chat-row-main">
+      <span class="chat-row-name">CareerK <span class="chat-vf">✅</span> <span class="chat-support-tag">الدعم</span></span>
+      <span class="chat-row-last">${r ? (r.last_from_me ? 'انت: ' : '') + escapeHTML((r.last_body || '').slice(0, 80)) : 'عندك سؤال أو مشكلة؟ ابعتلنا هنا 🤍'}</span>
+    </span>
+    <span class="chat-row-side">${r ? `<span class="chat-row-time">${chatTime(r.last_at)}</span>${r.unread ? `<span class="chat-row-badge">${r.unread}</span>` : ''}` : ''}</span>
+  </button>`;
+}
+
 // Entry point from any "راسله" button. targetUserId = auth user id of the other member.
 function openChatWith(targetUserId, context, ev){
   if (ev) ev.stopPropagation();
@@ -12632,16 +12655,18 @@ async function chatLoadInbox(){
     }
     const { data, error } = await sb.rpc('chat_inbox');
     if (error) throw error;
-    const rows = (data || []).filter(r => !isBlockedUser(r.other_id));
+    const all = (data || []).filter(r => !isBlockedUser(r.other_id));
+    const sup = all.find(r => r.other_id === CK_SUPPORT_ID);
+    const rows = all.filter(r => r.other_id !== CK_SUPPORT_ID);
     if (!rows.length){
-      box.innerHTML = `<div class="chat-empty">
+      box.innerHTML = supportRowHTML(sup) + `<div class="chat-empty">
         <div style="font-size:42px">💬</div>
         <b>لسه مفيش رسايل</b>
         <p>افتح بروفايل صيدلي أو وظيفة أو صيدلية للبيع واضغط <b>"راسله على CareerK"</b>.</p>
       </div>`;
       return;
     }
-    box.innerHTML = rows.map(r => `
+    box.innerHTML = supportRowHTML(sup) + rows.map(r => `
       <button type="button" class="chat-row ${r.unread ? 'is-unread' : ''}" onclick="state.chat.adminMode=false;state.chat.context=null;go('chat','${r.other_id}')">
         <span class="chat-row-av">${chatAvatar(r.other)}</span>
         <span class="chat-row-main">
@@ -12684,7 +12709,7 @@ async function chatOpenThread(param){
     const profileBtn = '';
     const openProfile = canProfile ? ` role="button" tabindex="0" onclick="go('pharmacist','${cb.data.profile_id}')" style="cursor:pointer"` : '';
     head.innerHTML = `<button type="button" class="chat-back" onclick="goBack()" aria-label="رجوع">→</button>
-      <div class="chat-head-who"${openProfile}>${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}${canProfile ? '<small>اضغط لعرض البروفايل</small>' : ''}</div></div>${profileBtn}${admin ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
+      <div class="chat-head-who"${openProfile}>${chatAvatar(cb.data)}<div class="chat-head-name">${admin ? chatName(ca.data) + ' ↔ ' : ''}${chatName(cb.data)}${canProfile ? '<small>اضغط لعرض البروفايل</small>' : ''}${cb.data?.role === 'platform' ? `<small>الدعم الفني · <a href="mailto:${CK_SUPPORT_EMAIL}" onclick="event.stopPropagation()" dir="ltr">${CK_SUPPORT_EMAIL}</a></small>` : ''}</div></div>${profileBtn}${admin || cb.data?.role === 'platform' ? '' : reportChipHTML('chat', b, b, 'المحادثة', 'chat-head-link rb-head')}`;
     await chatFetchMsgs(a, b, admin);
     if (!admin){
       const hasOld = state.chat.msgs.length > 0;
@@ -13080,7 +13105,7 @@ function cyAvatar(a){
 function cyCardHTML(p, full){
   rememberPost('post', p);
   const a = p.author || {};
-  const prof = a.role === 'pharmacist' && a.profile_id ? `onclick="event.stopPropagation();go('pharmacist','${escapeAttr(a.profile_id)}')"` : '';
+  const prof = a.role === 'pharmacist' && a.profile_id ? `onclick="event.stopPropagation();go('pharmacist','${escapeAttr(a.profile_id)}')"` : a.role === 'platform' ? `onclick="openSupportChat(event)" title="راسل CareerK"` : '';
   const imgs = (p.images || []).map(safeImageUrl).filter(Boolean).slice(0, 4);
   const mine = state.user && p.user_id === state.user.id;
   const open = `onclick="cyToggle(this)"`;
