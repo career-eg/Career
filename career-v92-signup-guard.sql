@@ -15,7 +15,9 @@ returns boolean language sql immutable as $$
   -- no Arabic letters, no spaces, 10+ chars  =>  looks like "rjVewUyDgmqnEbdEvwkfG"
   select btrim(coalesce(n,'')) !~ '[ء-ي]'
      and btrim(coalesce(n,'')) !~ '\s'
-     and length(btrim(coalesce(n,''))) >= 10
+     and length(btrim(coalesce(n,''))) >= 12
+     and length(regexp_replace(coalesce(n,''), '[^A-Z]', '', 'g')) >= 4
+     and length(regexp_replace(coalesce(n,''), '[^a-z]', '', 'g')) >= 3
 $$;
 
 create or replace function private.ck_guard_signup()

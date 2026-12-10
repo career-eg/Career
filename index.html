@@ -9176,7 +9176,7 @@ function ckSignupGuard(wa, name, hpId){
   if (!/^(201[0125]\d{8}|9665\d{8}|9715\d{8}|965[569]\d{7}|974[3567]\d{7}|968[79]\d{7}|973[36]\d{7})$/.test(wa))
     throw new Error('رقم الواتساب لازم يكون رقم موبايل صحيح (مثال: 01012345678)');
   const n = String(name || '').trim();
-  if (n.length < 3 || (!/[\u0600-\u06FF]/.test(n) && !/\s/.test(n) && n.length >= 10))
+  if (n.length < 3 || (!/[\u0600-\u06FF]/.test(n) && !/\s/.test(n) && n.length >= 12 && (n.match(/[A-Z]/g)||[]).length >= 4 && (n.match(/[a-z]/g)||[]).length >= 3))
     throw new Error('اكتب اسمك الحقيقي (مثال: د. أحمد محمد)');
 }
 
