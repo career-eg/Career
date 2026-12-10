@@ -6687,7 +6687,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
         <form onsubmit="submitRegisterPharmacy(event)">
           <div class="form-group">
             <label class="form-label" data-i18n="field_pharmacy_name">Pharmacy name <b>*</b></label>
-            <input type="text" class="form-input" id="rp_name" required>
+            <input type="text" class="form-input" id="rp_name" required><input type="text" name="website" id="rp_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           </div>
           <div class="form-row-2">
             <div class="form-group">
@@ -6746,7 +6746,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
         <form onsubmit="submitRegisterPharmacist(event)">
           <div class="form-group">
             <label class="form-label" data-i18n="field_full_name">Full name <b>*</b></label>
-            <input type="text" class="form-input" id="rs_name" required>
+            <input type="text" class="form-input" id="rs_name" required><input type="text" name="website" id="rs_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           </div>
           <div class="form-group">
             <label class="form-label" data-i18n="field_gov">Governorate <b>*</b></label>
@@ -9171,6 +9171,15 @@ function updateMobileNav(){
   document.querySelectorAll('.mobile-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === group));
 }
 
+function ckSignupGuard(wa, name, hpId){
+  if (($(hpId)?.value || '').trim()) throw new Error('حصلت مشكلة، جرّب تاني.');
+  if (!/^(201[0125]\d{8}|9665\d{8}|9715\d{8}|965[569]\d{7}|974[3567]\d{7}|968[79]\d{7}|973[36]\d{7})$/.test(wa))
+    throw new Error('رقم الواتساب لازم يكون رقم موبايل صحيح (مثال: 01012345678)');
+  const n = String(name || '').trim();
+  if (n.length < 3 || (!/[\u0600-\u06FF]/.test(n) && !/\s/.test(n) && n.length >= 10))
+    throw new Error('اكتب اسمك الحقيقي (مثال: د. أحمد محمد)');
+}
+
 async function submitRegisterPharmacy(e){
   e.preventDefault();
   const errEl = $('regPharmacyError');
@@ -9181,6 +9190,7 @@ async function submitRegisterPharmacy(e){
   try {
     const wa = normalizeWhatsAppNumber($('rp_wa').value);
     if (!wa) throw new Error('رقم الواتس مطلوب');
+    ckSignupGuard(wa, $('rp_name').value, 'rp_hp');
     await ensurePhoneNotBlocked(wa);
     const email = waToEmail(wa);
     const pass = $('rp_pass').value;
@@ -9240,6 +9250,7 @@ async function submitRegisterPharmacist(e){
   try {
     const wa = normalizeWhatsAppNumber($('rs_wa').value);
     if (!wa) throw new Error('رقم الواتس مطلوب');
+    ckSignupGuard(wa, $('rs_name').value, 'rs_hp');
     // Verification document is OPTIONAL at sign-up (to keep registration fast).
     // Unverified accounts can browse but cannot contact anyone until verified.
     const verificationType = document.querySelector('input[name="rs_ver_type"]:checked')?.value || 'syndicate';
