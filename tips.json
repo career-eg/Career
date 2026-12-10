@@ -462,5 +462,61 @@
   "body": "MHRA بتحذر من شراء أدوية GLP-1 (زي سيماجلوتايد وتيرزيباتيد) من مراكز التجميل أو السوشيال ميديا أو من غير استشارة طبية. الطريقة الوحيدة لضمان إن الحقنة أصلية: صيدلية مرخصة وروشتة. ولو المريض شك في العبوة أو حصل له عرض جانبي يراجع الطبيب ويبلّغ.",
   "source": "MHRA — GLP-1 medicines: what you need to know",
   "url": "https://www.gov.uk/government/publications/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know/glp-1-medicines-for-weight-loss-and-diabetes-what-you-need-to-know"
+ },
+ {
+  "date": "2027-01-09",
+  "category": "safety",
+  "title": "🚨 كاربيمازول + التهاب في الزور = يكلّم الدكتور فورًا",
+  "body": "لو مريض الكاربيمازول جالك بالتهاب في الزور أو سخونية أو قُرح في البُق أو إحساس بدور برد، ما تديهوش مسكّن وخلاص. دي ممكن تكون علامات نقص في كرات الدم البيضا. NHS بتقول يوقف الدوا ويكلّم الدكتور فورًا.",
+  "source": "NHS — Carbimazole side effects",
+  "url": "https://www.nhs.uk/medicines/carbimazole/side-effects-of-carbimazole/"
+ },
+ {
+  "date": "2027-01-10",
+  "category": "news",
+  "title": "🚨 هيئة الدواء: سحب تشغيلة من شراب دايجينورم",
+  "body": "هيئة الدواء سحبت التشغيلة رقم 4155195 من شراب Digenorm (صلاحية أكتوبر 2028) لأنها غير مطابقة للمواصفات في التحليل. السحب للتشغيلة دي بس مش للمنتج كله. راجع رقم التشغيلة على العلب عندك، وأي عبوة مشكوك فيها بلّغ عنها على 15301.",
+  "source": "هيئة الدواء المصرية — سحب تشغيلة (عبر الكونسلتو)",
+  "url": "https://www.elconsolto.com/news/health-news/details/2026/12/7/3090389/%D8%BA%D9%8A%D8%B1-%D9%85%D8%B7%D8%A7%D8%A8%D9%82-%D9%84%D9%84%D9%85%D9%88%D8%A7%D8%B5%D9%81%D8%A7%D8%AA-%D9%87%D9%8A%D8%A6%D8%A9-%D8%A7%D9%84%D8%AF%D9%88%D8%A7%D8%A1-%D8%AA%D8%B3%D8%AD%D8%A8-%D8%B4%D8%B1%D8%A7%D8%A8-%D8%B4%D9%87%D9%8A%D8%B1-%D9%84%D9%80-%D8%A7%D9%84%D9%87%D8%B6%D9%85-"
+ },
+ {
+  "date": "2027-01-11",
+  "category": "dosing",
+  "title": "☀️ فيتامين د: 400 وحدة كفاية، وما يعدّيش 4000",
+  "body": "الكبار محتاجين 10 ميكروجرام (400 وحدة) فيتامين د في اليوم كجرعة وقائية. NHS بتقول ما يزيدش عن 100 ميكروجرام (4000 وحدة) في اليوم من غير إشراف طبي. الزيادة لفترة طويلة بترفع الكالسيوم وممكن تأذي الكلى والقلب. الجرعات العلاجية الأعلى تبقى بروشتة ومتابعة.",
+  "source": "NHS — Vitamin D",
+  "url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/"
+ },
+ {
+  "date": "2027-01-12",
+  "category": "interaction",
+  "title": "⚠️ الكولشيسين + كلاريثروميسين أو إريثروميسين: خلّي بالك",
+  "body": "الكولشيسين (لمرضى النقرس وحمى البحر المتوسط) ما بيتفقش مع الكلاريثروميسين والإريثروميسين وبعض أدوية القلب زي الفيراباميل والديلتيازيم، ومع الستاتينات. ولا عصير جريب فروت معاه. لو جالك روشتة فيها الاتنين، راجع الطبيب قبل الصرف.",
+  "source": "NHS — Colchicine",
+  "url": "https://www.nhs.uk/medicines/colchicine/taking-colchicine-with-other-medicines-and-herbal-supplements/"
+ },
+ {
+  "date": "2027-01-13",
+  "category": "storage",
+  "title": "🥤 شراب المضاد الحيوي البودرة: رجّ كويس واقرا التخزين",
+  "body": "علّم الأم تحضّر الشراب بمية مغلية ومتبرّدة بالسرنجة اللي في العلبة، وترجّ لحد ما البودرة تختفي خالص. وترجّ تاني قبل كل جرعة. بعض الأنواع لازم تتحفظ في التلاجة بعد التحضير، فاقرا الملصق وقولّها مدة الصلاحية بعد الفتح.",
+  "source": "NHS (Rotherham) — Antibiotic powder",
+  "url": "https://www.therotherhamft.nhs.uk/patients-and-visitors/patient-information/antibiotic-powder"
+ },
+ {
+  "date": "2027-01-14",
+  "category": "counselling",
+  "title": "🍬 الجليكلازيد: بعد الأكل، وخلّي معاك حاجة مسكّرة",
+  "body": "الجليكلازيد يتاخد بعد الأكل وفي نفس الميعاد كل يوم. لو حس بدوخة أو جوع شديد أو تعب مفاجئ ممكن يكون السكر نزل: ياكل أو يشرب حاجة مسكّرة على طول. لو ده بيتكرر يراجع الطبيب، والأفضل يبعد عن الكحول.",
+  "source": "NHS — Gliclazide",
+  "url": "https://www.nhs.uk/medicines/gliclazide/"
+ },
+ {
+  "date": "2027-01-15",
+  "category": "news",
+  "title": "📣 FDA: تحديث نشرات الهرمونات التعويضية لسن اليأس",
+  "body": "FDA طلبت تعديل نشرات علاجات الهرمونات لسن اليأس: شالت تحذير الخرف المحتمل وخففت الصندوق الأسود. لكن تحذير سرطان بطانة الرحم فاضل في الإستروجين لوحده، ومعلومات القلب والثدي لسه في النشرة. أي ست عندها أسئلة عن علاجها تراجع الطبيب.",
+  "source": "FDA — Menopausal hormone therapy labeling",
+  "url": "https://www.fda.gov/drugs/drug-alerts-and-statements/fda-requests-labeling-changes-related-safety-information-clarify-benefitrisk-considerations"
  }
 ]
