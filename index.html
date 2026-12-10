@@ -5558,6 +5558,18 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-tag.tip{background:#fff4dc;color:#9a5b00}
 .cy-card.is-tip{border-color:#f5d9a3;background:linear-gradient(180deg,#fffaf0,#fff 120px)}
 .cy-tag.question{background:#e8f0fb;color:#1d4f91}.cy-tag.shortage{background:#fdeaea;color:#a12a2a}.cy-tag.diary{background:#eef6ea;color:#2f6b25}
+
+/* community polish v64 */
+.cy-hero{padding:16px 16px;border-radius:20px}
+.cy-hero h1{font-size:21px;margin-bottom:4px}
+.cy-hero p{font-size:13.5px;line-height:1.65}
+.cy-name{flex-wrap:nowrap;min-width:0}
+.cy-name > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cy-name .verified-badge{white-space:nowrap;flex:0 0 auto;padding:3px 7px;font-size:10.5px;margin-inline-start:2px}
+.cy-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cy-meta .cy-tag{font-size:11px;padding:2px 8px}
+.cy-tip-title{font-weight:900;font-size:15.5px;color:var(--sea,#0f3b3a);margin:12px 0 4px;line-height:1.6}
+.cy-card.is-tip .cy-body{margin-top:2px}
 .cy-solved{display:inline-block;font-size:12px;font-weight:900;background:#e3f5e8;color:#1f7a3a;border-radius:99px;padding:3px 9px;margin-top:10px}
 .cy-body{margin:10px 0 0;font-size:15px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
 /* ===== Pharmacist profile (pro) ===== */
@@ -11488,7 +11500,7 @@ function comingSoonFeature(kind){
 // are considered "roots" so the button hides — the mobile nav handles those.
 
 const ROOT_VIEWS = new Set([
-  'home', 'jobs', 'pharmacists', 'pharmacy-sales',
+  'home', 'jobs', 'pharmacists', 'pharmacy-sales', 'community', 'relief',
   'dash', 'dash-pharmacist', 'dash-pharmacy'
 ]);
 
@@ -13052,13 +13064,12 @@ function cyCardHTML(p, full){
       <span ${prof}>${cyAvatar(a)}</span>
       <div class="cy-who">
         <div class="cy-name"><span ${prof}>${escapeHTML(a.name || 'عضو CareerK')}</span>${a.role === 'platform' ? '<span class="verified-badge">✅ الحساب الرسمي</span>' : a.verified && a.role === 'pharmacist' ? '<span class="verified-badge">✅ موثق</span>' : ''}${p.user_id ? teamBadgeHTML(p.user_id) : ''}</div>
-        <div class="cy-meta">${timeAgo(p.created_at)}${p.governorate ? ' · 📍 ' + escapeHTML(gov(p.governorate)) : ''}${p.is_hidden ? ' · مخفي' : ''}</div>
+        <div class="cy-meta"><span class="cy-tag ${p.kind}">${CY_KIND[p.kind]?.tag || ''}</span>${timeAgo(p.created_at)}${p.governorate ? ' · 📍 ' + escapeHTML(gov(p.governorate)) : ''}${p.is_hidden ? ' · مخفي' : ''}</div>
       </div>
-      <span class="cy-tag ${p.kind}">${CY_KIND[p.kind]?.tag || ''}</span>
       <button type="button" class="cy-dots" onclick="event.stopPropagation();cyMenu('${p.id}')" aria-label="خيارات">⋮</button>
     </div>
     ${p.kind === 'question' && p.is_solved ? '<span class="cy-solved">✔️ اتحلت</span>' : ''}
-    <p class="cy-body" ${open}>${richText(p.body)}</p>
+    ${p.kind === 'tip' ? cyTipBody(p.body, open) : `<p class="cy-body" ${open}>${richText(p.body)}</p>`}
     <button type="button" class="cy-toggle" onclick="cyToggle(this)" hidden>عرض المزيد</button>
     ${imgs.length ? `<div class="cy-imgs n${imgs.length}">${imgs.map(u => `<img src="${escapeAttr(u)}" alt="" loading="lazy" onclick="event.stopPropagation();slOpenPhoto(this.src)">`).join('')}</div>` : ''}
     <div class="cy-acts">
@@ -13068,6 +13079,13 @@ function cyCardHTML(p, full){
     </div>
 
   </article>`;
+}
+// Daily tip: first line = bold title, the rest = body (no empty gap between them)
+function cyTipBody(body, open){
+  const lines = String(body || '').split('\n');
+  const title = (lines.shift() || '').replace(/^\s*💡\s*/, '').replace(/\*\*/g, '');
+  const rest = lines.join('\n').replace(/^\s+/, '').replace(/\n{3,}/g, '\n\n');
+  return `<div class="cy-tip-title">💡 ${escapeHTML(title)}</div><p class="cy-body" ${open}>${richText(rest)}</p>`;
 }
 // **كلام** → bold (text is escaped first, so it's safe)
 function richText(t){ return escapeHTML(t).replace(/\*\*([^*\n][^*]*?)\*\*/g, '<b>$1</b>'); }
