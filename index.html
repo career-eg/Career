@@ -5236,14 +5236,6 @@ body.auth-state-verified #homeRoleCta{display:none}
 .notify-push-btn{display:block;width:calc(100% - 16px);margin:8px;border:0;border-radius:14px;padding:11px 12px;background:linear-gradient(135deg,#FF6B00,#FF8A00);color:#fff;font:900 14px var(--sans-ar);cursor:pointer;text-align:center}
 .notify-push-btn small{display:block;font:700 11px var(--sans-ar);opacity:.92;margin-top:2px}
 .notify-push-off{margin:8px;padding:10px 12px;border-radius:12px;background:#fff4ec;color:#9a4a00;font:700 12.5px/1.6 var(--sans-ar)}
-.ck-push-ask{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;animation:ckFade .2s ease}
-.ck-push-card{width:100%;max-width:460px;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));text-align:center;font-family:var(--sans-ar);direction:rtl;box-shadow:0 -10px 30px rgba(0,0,0,.15)}
-.ck-push-ic{font-size:38px;line-height:1;margin-bottom:6px}
-.ck-push-card b{display:block;font-size:17px;font-weight:900;color:#0f172a;margin-bottom:6px}
-.ck-push-card p{font-size:13.5px;line-height:1.7;color:#475569;margin:0 0 14px}
-.ck-push-yes{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(135deg,#FF6B00,#FF8A00);color:#fff;font:900 15px var(--sans-ar);cursor:pointer}
-.ck-push-no{width:100%;border:0;background:none;padding:10px;margin-top:4px;color:#64748b;font:700 13.5px var(--sans-ar);cursor:pointer}
-@keyframes ckFade{from{opacity:0}to{opacity:1}}
 .eg-push.on{background:#eaf8ef;color:#168a4a;box-shadow:none;font-size:13px;padding:10px;cursor:default}
 /* alert prefs */
 .ap-switch{display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:12px}
@@ -8303,7 +8295,7 @@ async function loadMyNotifications(){
   subscribeMyNotifications();
   chatInit();
   if (state.pendingOpenLink){ const fn = notifLinkHandler({ link: state.pendingOpenLink }); state.pendingOpenLink = null; if (fn) fn(); }
-  if (phoneNotifyEnabled()) pushSubscribe(); else maybeAskPush();
+  if (phoneNotifyEnabled()) pushSubscribe(); else armAutoPush();
 }
 
 // Notification bell + panel helpers
@@ -9226,6 +9218,7 @@ function ckSignupGuard(wa, name, hpId){
 
 async function submitRegisterPharmacy(e){
   e.preventDefault();
+  autoAskPush();
   const errEl = $('regPharmacyError');
   errEl.innerHTML = '';
   const btn = $('rpSubmit');
@@ -9286,6 +9279,7 @@ async function submitRegisterPharmacy(e){
 
 async function submitRegisterPharmacist(e){
   e.preventDefault();
+  autoAskPush();
   const errEl = $('regPharmacistError');
   errEl.innerHTML = '';
   const btn = $('rsSubmit');
@@ -9572,6 +9566,7 @@ async function submitNewPassword(e){
 
 async function submitLogin(e){
   e.preventDefault();
+  autoAskPush();
   const errEl = $('loginError');
   errEl.innerHTML = '';
   const btn = $('loginSubmit');
@@ -13753,32 +13748,24 @@ function pushBannerHTML(){
   if (Notification.permission === 'denied') return '<div class="notify-push-off">🔕 الإشعارات مقفولة على الجهاز ده. شغّلها من إعدادات الموبايل ← التطبيقات ← CareerK (أو Chrome) ← الإشعارات.</div>';
   return '<button type="button" class="notify-push-btn" onclick="enablePhoneNotifications()">🔔 فعّل إشعارات الموبايل <small>وظايف جديدة، بوستات المجتمع، رسايل، وكل جديد</small></button>';
 }
-// Ask every signed-in member once (then at most every 2 days) to switch phone notifications on.
-// The phone's own permission prompt needs a tap, so we show a small sheet with one button.
-function maybeAskPush(){
+// Switch phone notifications on automatically — no questions from us. The phone only shows its
+// own one-tap "Allow" the first time (Android 13+); in the Play app on older Android it's on already.
+// The browser needs a tap to show that, so it's asked on sign-up / login, or on the next tap anywhere.
+function autoAskPush(){
   try {
-    if (!state.user || !('Notification' in window) || !('serviceWorker' in navigator) || Notification.permission !== 'default') return;
-    const last = +(localStorage.getItem('ck_push_ask') || 0);
-    if (Date.now() - last < 2 * 86400000 || $('ckPushAsk')) return;
-    setTimeout(() => {
-      if (Notification.permission !== 'default' || document.hidden || $('ckPushAsk')) return;
-      const w = document.createElement('div');
-      w.id = 'ckPushAsk'; w.className = 'ck-push-ask';
-      w.innerHTML = `<div class="ck-push-card" role="dialog" aria-label="تفعيل الإشعارات">
-          <div class="ck-push-ic">🔔</div>
-          <b>خلّي كاريرك يبلغك أول بأول</b>
-          <p>وظيفة جديدة، بوست في المجتمع، شيفت بديل، رسالة أو تعليق… يوصلك إشعار على الموبايل حتى والتطبيق مقفول.</p>
-          <button type="button" class="ck-push-yes" onclick="closePushAsk();enablePhoneNotifications()">فعّل الإشعارات</button>
-          <button type="button" class="ck-push-no" onclick="closePushAsk(true)">بعدين</button>
-        </div>`;
-      w.addEventListener('click', e => { if (e.target === w) closePushAsk(true); });
-      document.body.appendChild(w);
-    }, 2500);
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    Notification.requestPermission().then(r => {
+      if (r === 'granted'){ pushSubscribe(); renderNotifyPanelBody(); }
+    }).catch(() => {});
   } catch(_){}
 }
-function closePushAsk(later){
-  $('ckPushAsk')?.remove();
-  if (later) try { localStorage.setItem('ck_push_ask', String(Date.now())); } catch(_){}
+function armAutoPush(){
+  try {
+    if (!state.user || !('Notification' in window) || Notification.permission !== 'default' || state.pushArmed) return;
+    state.pushArmed = true;
+    autoAskPush();   // some browsers (and the installed app) allow it right away
+    document.addEventListener('pointerdown', () => autoAskPush(), { once: true, capture: true });
+  } catch(_){}
 }
 // ---- Web Push: register this device so notifications arrive even with the app closed ----
 function b64urlToBytes(s){
