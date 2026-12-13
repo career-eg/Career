@@ -4943,6 +4943,10 @@ body.auth-state-verified #homeRoleCta{display:none}
 
 /* v59 verification, notifications, likes */
 .verify-request-card.is-closed{background:#fff7e8;border-color:#f0d59c;color:#6f4a00}
+.complete-badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:linear-gradient(135deg,#fff3d6,#ffe3b0);color:#9a5b00;border:1px solid #f3c77a;padding:4px 9px;font-size:11px;font-weight:900;vertical-align:middle;margin-inline-start:4px;white-space:nowrap}
+.pharm-card.is-complete{border-color:#f3c77a !important;box-shadow:0 8px 22px rgba(243,160,40,.18)}
+.pc-complete{display:inline-block;align-self:flex-start;justify-self:start;width:fit-content;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#fff3d6,#ffe3b0);color:#9a5b00;border:1px solid #f3c77a;font-size:11.5px;font-weight:900}
+.ck-flash{outline:3px solid #FF8A00;outline-offset:3px;border-radius:12px;transition:outline-color .4s}
 .verified-badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#eaf8ef;color:#168a4a;border:1px solid #b7e5c7;padding:4px 8px;font-size:11px;font-weight:900;vertical-align:middle;margin-inline-start:6px}
 .verify-request-card,.notifications-card,.like-box{border:1px solid var(--line);background:linear-gradient(180deg,#fffdf7,#fff8ec);border-radius:14px;padding:11px 12px;margin:10px 0;box-shadow:0 4px 12px rgba(30,26,36,.035)}
 .verify-request-card h4,.notifications-card h4{margin:0 0 6px;font-size:15px;color:var(--sea);font-weight:900}
@@ -8167,7 +8171,18 @@ function timeAgo(iso){
 }
 
 function verifiedBadgeHTML(x){
-  return (x?.is_verified ? '<span class="verified-badge">✅ موثق</span>' : '') + teamBadgeHTML(x?.user_id);
+  return (x?.is_verified ? '<span class="verified-badge">✅ موثق</span>' : '') + teamBadgeHTML(x?.user_id)
+    + (isProfileComplete(x) ? '<span class="complete-badge" title="عمل كل الخطوات: صورة، توثيق، نبذة أو CV، شيفتات، CV ظاهر، ومتاح لحاجة">⭐ بروفايل مكتمل</span>' : '');
+}
+// A pharmacist who did every step we ask for gets a "complete profile" badge and shows first in lists.
+// The CV summary counts as the bio (lists don't load the CV, so a visible CV counts there).
+function cvSummaryLen(p){ try { return String(p?.cv_data?.summary || '').trim().length; } catch(_){ return 0; } }
+function bioDone(p){ return !!(p && ((p.bio && p.bio.trim().length >= 20) || cvSummaryLen(p) >= 20 || (p.cv_data === undefined && p.cv_visible && p.cv_updated_at))); }
+function isProfileComplete(p){
+  if (!p || p.role === 'pharmacy' || p.full_name === undefined) return false;
+  return !!(p.avatar_url && p.is_verified === true && (p.available_shifts || []).length > 0
+    && p.cv_visible && (p.cv_updated_at || p.cv_data) && bioDone(p)
+    && (p.looking_for_work || p.available_manager_registration || p.available_owner_registration || p.available_for_training || p.available_relief));
 }
 // "CareerK team" badge — shows members who is the admin / a helper, so a
 // message from the team is recognisable. Roles come from careerk_team().
@@ -10814,7 +10829,7 @@ async function loadPharmacists(){
   // is intentionally excluded here — we load it only when the user opens a
   // specific pharmacist detail page. This can shrink the response 10-100x
   // when many pharmacists have CVs with photos.
-  const listCols = 'id,user_id,full_name,city,governorate,avatar_url,years_experience,bio,whatsapp,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,created_at';
+  const listCols = 'id,user_id,full_name,city,governorate,avatar_url,years_experience,bio,whatsapp,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,cv_updated_at,created_at';
   let q = sb.from('pharmacists').select(listCols).order('created_at', { ascending: false });
   if (anyFilter){
     if (wantsWork) q = q.eq('looking_for_work', true);
@@ -10838,7 +10853,9 @@ async function loadPharmacists(){
 
 function getVisiblePharmacists(){
   const q = (state.filtersP.q || '').trim().toLowerCase();
-  const base = state.pharmacists.filter(p => !isBlockedUser(p.user_id));
+  // complete profiles first (stable: keeps the newest-first order inside each group)
+  const base = state.pharmacists.filter(p => !isBlockedUser(p.user_id))
+    .map((p, i) => [p, i]).sort((a, b) => (isProfileComplete(b[0]) - isProfileComplete(a[0])) || (a[1] - b[1])).map(x => x[0]);
   if (!q) return base;
   return base.filter(p => {
     const haystack = [p.full_name, p.city, gov(p.governorate), p.bio, p.license_number].filter(Boolean).join(' ').toLowerCase();
@@ -10873,7 +10890,8 @@ function pharmacistCardHTML(p){
     ...(p.available_shifts || []).map(s => `<span class="pc-tag shift">🕐 ${L('shift_' + s)}</span>`)
   ].join('');
   const verified = p.is_verified === true;
-  return `<div class="pharm-card pc2 ${verified ? 'is-ver' : ''}" onclick="go('pharmacist','${p.id}')">
+  const complete = isProfileComplete(p);
+  return `<div class="pharm-card pc2 ${verified ? 'is-ver' : ''} ${complete ? 'is-complete' : ''}" onclick="go('pharmacist','${p.id}')">
     <div class="pc-top">
       <div class="pc-av">${avatarBoxHTML(p.full_name, p.avatar_url, 'pharm-avatar')}${p.looking_for_work ? '<i class="pc-live" title="متاح للشغل"></i>' : ''}</div>
       <div class="pc-id">
@@ -10882,6 +10900,7 @@ function pharmacistCardHTML(p){
       </div>
       ${verified ? '<span class="pc-ver">✅ موثّق</span>' : ''}${teamBadgeHTML(p.user_id)}
     </div>
+    ${complete ? '<div class="pc-complete">⭐ بروفايل مكتمل</div>' : ''}
     ${tags ? `<div class="pc-tags">${tags}</div>` : ''}
     ${p.bio ? '<p class="pc-bio">' + escapeHTML(p.bio) + '</p>' : ''}
     <div class="pc-foot" onclick="event.stopPropagation()">
@@ -13873,11 +13892,23 @@ function profileChecklist(p){
   return [
     { ok: !!p.avatar_url, t: 'صورة شخصية', go: "document.querySelector('#dashPharmacistContent input[type=file]')?.click()" },
     { ok: p.is_verified === true || p.verification_status === 'pending', t: 'توثيق الحساب', go: "handleVerifyNotifClick()" },
-    { ok: !!(p.bio && p.bio.trim().length >= 20), t: 'نبذة عنك', go: "document.querySelector('#dashPharmacistContent textarea')?.focus()" },
-    { ok: (p.available_shifts || []).length > 0, t: 'الشيفتات المناسبة', go: "document.querySelector('#dashPharmacistContent')?.scrollIntoView({behavior:'smooth'})" },
+    { ok: bioDone(p), t: 'نبذة عنك', go: "openProfileField('ep_bio')" },
+    { ok: (p.available_shifts || []).length > 0, t: 'الشيفتات المناسبة', go: "openProfileField('ep_shifts')" },
     { ok: !!(p.cv_visible && (p.cv_updated_at || p.cv_data)), t: 'CV ظاهر', go: "location.href='./cv-builder.html'" },
     { ok: !!(p.looking_for_work || p.available_manager_registration || p.available_owner_registration || p.available_for_training || p.available_relief), t: 'متاح لحاجة', go: "openNeedsFold()" }
   ];
+}
+// Open the "تعديل البيانات" fold and take the member straight to one field.
+function openProfileField(id){
+  const d = $('profileBasicDetails');
+  if (d) d.open = true;
+  setTimeout(() => {
+    const el = $(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') setTimeout(() => el.focus({ preventScroll: true }), 350);
+    el.classList.add('ck-flash'); setTimeout(() => el.classList.remove('ck-flash'), 1600);
+  }, 60);
 }
 function openNeedsFold(){
   const f = document.querySelector('#pharmacistNeedsHub details.dash-fold');
