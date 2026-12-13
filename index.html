@@ -8476,6 +8476,18 @@ function refreshNotifyBellBadge(){
   } else {
     badge.hidden = true;
   }
+  setAppIconBadge(total);
+}
+// Number on the app icon (home screen). Android launchers show the dot/number by themselves
+// while CareerK notifications sit in the top bar; this adds the exact count where the phone supports it.
+function setAppIconBadge(n){
+  try {
+    if (n > 0){ if (navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {}); return; }
+    if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    // everything is read → clear CareerK alerts still sitting in the top bar (and the icon dot with them)
+    navigator.serviceWorker?.getRegistration().then(reg => reg && reg.getNotifications())
+      .then(list => (list || []).forEach(x => x.close())).catch(() => {});
+  } catch(_){}
 }
 
 function renderNotifyPanelBody(){
