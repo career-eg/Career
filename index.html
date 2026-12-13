@@ -5824,6 +5824,8 @@ html[dir="ltr"] .chat-back{transform:scaleX(-1)}
 .chat-bubble{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chat-msg.has-rx{margin-bottom:14px}
 .chat-rx{position:absolute;bottom:-14px;inset-inline-start:8px;display:flex;gap:1px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 6px;font-size:13px;line-height:20px;box-shadow:var(--shadow-1)}
+.chat-bubble.is-deleted{font-style:italic;opacity:.65;cursor:default}
+.chat-sheet-row.danger{color:#b42318}
 .chat-edited{opacity:.75;font-style:italic}
 .chat-sheet-wrap{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.25);display:flex;align-items:flex-end;justify-content:center;padding:12px}
 .chat-sheet{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:10px;box-shadow:var(--shadow-3);margin-bottom:calc(env(safe-area-inset-bottom) + 8px)}
@@ -12584,7 +12586,7 @@ async function chatInit(){
         // The other side edited a message they sent me.
         const m = payload?.new; if (!m || !m.edited_at) return;
         const x = state.chat.msgs.find(y => y.id === m.id);
-        if (x && (x.body !== m.body || x.edited_at !== m.edited_at)){ x.body = m.body; x.edited_at = m.edited_at; if (state.view === 'chat') chatRenderMsgs(true); }
+        if (x && (x.body !== m.body || x.edited_at !== m.edited_at || x.deleted_at !== m.deleted_at)){ x.body = m.body; x.edited_at = m.edited_at; x.deleted_at = m.deleted_at; if (m.deleted_at) x.reactions = []; if (state.view === 'chat') chatRenderMsgs(true); }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'sender_id=eq.' + state.user.id }, (payload) => {
         // The other side opened the chat -> turn my ✓ into ✓✓ right away.
@@ -12794,7 +12796,7 @@ async function chatFetchMsgs(a, b, admin, quiet){
   const rmap = {};
   reacts.forEach(r => { (rmap[r.message_id] = rmap[r.message_id] || []).push(r); });
   rows.forEach(m => { m.reactions = rmap[m.id] || []; });
-  const sig = r => r.map(m => m.id + (m.read_at ? 'r' : '') + (m.edited_at || '') + m.reactions.map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join('|');
+  const sig = r => r.map(m => m.id + (m.read_at ? 'r' : '') + (m.edited_at || '') + (m.deleted_at ? 'x' : '') + m.reactions.map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join('|');
   if (quiet && sig(rows) === sig(state.chat.msgs)) return;
   const sameLen = rows.length === state.chat.msgs.length;
   state.chat.msgs = rows;
@@ -12822,6 +12824,7 @@ function chatRenderMsgs(keepScroll){
     const tick = mine && !state.chat.adminMode ? (m.read_at ? ' <span class="chat-tick seen">✓✓</span>' : ' <span class="chat-tick">✓</span>') : '';
     const rx = (m.reactions || []);
     const rxHTML = rx.length ? `<div class="chat-rx">${rx.map(r => `<span title="${r.user_id === state.user?.id ? 'انت' : ''}">${escapeHTML(r.emoji)}</span>`).join('')}${rx.length > 1 && rx[0].emoji === rx[1].emoji ? '' : ''}</div>` : '';
+    if (m.deleted_at) return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}"><div class="chat-bubble is-deleted">🚫 ${mine ? 'انت مسحت الرسالة دي' : 'الرسالة دي اتمسحت'}<span class="chat-msg-time">${chatTime(m.created_at)}</span></div></div>`;
     const edited = m.edited_at ? '<span class="chat-edited">اتعدلت · </span>' : '';
     return `${sep}<div class="chat-msg ${mine ? 'me' : 'them'}${rx.length ? ' has-rx' : ''}"><div class="chat-bubble" ${state.chat.adminMode ? '' : `data-id="${escapeAttr(m.id)}" onclick="chatMsgMenu(this.dataset.id, event)"`}>${escapeHTML(m.body).replace(/\n/g, '<br>')}<span class="chat-msg-time">${edited}${chatTime(m.created_at)}${tick}</span>${rxHTML}</div></div>`;
   }).join('');
@@ -12856,11 +12859,22 @@ async function chatSend(ev){
   if (body.length > 2000){ toast('الرسالة طويلة أوي (الحد 2000 حرف).', 'error'); return; }
   if (state.chat.editing){ return chatSaveEdit(body); }
   btn.disabled = true;
+  // Same text sent again after a slow/failed try → same client_id, so the server keeps only one copy.
+  const pend = state.chat.pending;
+  const cid = (pend && pend.body === body && pend.to === state.chat.other) ? pend.cid
+    : ((crypto.randomUUID && crypto.randomUUID()) || ('10000000-1000-4000-8000-100000000000').replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+  state.chat.pending = { body, cid, to: state.chat.other };
   try {
-    const { data, error } = await sb.from('chat_messages')
-      .insert({ sender_id: state.user.id, receiver_id: state.chat.other, body, context: state.chat.context ? String(state.chat.context).slice(0, 200) : null })
+    let { data, error } = await sb.from('chat_messages')
+      .insert({ sender_id: state.user.id, receiver_id: state.chat.other, body, client_id: cid, context: state.chat.context ? String(state.chat.context).slice(0, 200) : null })
       .select().single();
+    if (error && (error.code === '23505' || /duplicate key/i.test(error.message || ''))){
+      // it already arrived the first time — just show it
+      const r2 = await sb.from('chat_messages').select('*').eq('sender_id', state.user.id).eq('client_id', cid).maybeSingle();
+      data = r2.data; error = r2.data ? null : error;
+    }
     if (error) throw error;
+    state.chat.pending = null;
     inp.value = '';
     state.chat.context = null;
     chatPushMsg(data);
@@ -12883,6 +12897,7 @@ function chatMsgMenu(id, ev){
   if (ev) ev.stopPropagation();
   const m = state.chat.msgs.find(x => x.id === id); if (!m) return;
   document.getElementById('chatSheet')?.remove();
+  if (m.deleted_at) return;
   const mine = m.sender_id === state.user?.id;
   const canEdit = mine && (Date.now() - new Date(m.created_at).getTime()) < 60000;
   const myRx = (m.reactions || []).find(r => r.user_id === state.user?.id)?.emoji;
@@ -12892,6 +12907,7 @@ function chatMsgMenu(id, ev){
       <div class="chat-sheet-rx">${CHAT_RX.map(e => `<button type="button" class="${e === myRx ? 'on' : ''}" onclick="chatReact('${id}','${e}')">${e}</button>`).join('')}</div>
       ${canEdit ? `<button type="button" class="chat-sheet-row" onclick="chatStartEdit('${id}')">✏️ تعديل الرسالة <small>(متاح أول دقيقة بس)</small></button>` : ''}
       <button type="button" class="chat-sheet-row" onclick="chatCopyMsg('${id}')">📋 نسخ</button>
+      ${mine ? `<button type="button" class="chat-sheet-row danger" id="chatDelRow" onclick="chatDeleteMsg('${id}')">🗑 مسح الرسالة <small>(هتتمسح عند الطرفين)</small></button>` : ''}
     </div>`;
   el.onclick = (e) => { if (e.target === el) el.remove(); };
   document.body.appendChild(el);
@@ -12934,6 +12950,21 @@ function chatCancelEdit(){
   state.chat.editing = null; clearTimeout(state.chat.editTimer);
   const bar = $('chatEditBar'); if (bar) bar.hidden = true;
   const inp = $('chatInput'); if (inp) inp.value = '';
+}
+// Delete my own message for both sides (two taps: the first one asks to confirm).
+async function chatDeleteMsg(id){
+  const row = $('chatDelRow');
+  if (row && !row.dataset.sure){ row.dataset.sure = '1'; row.innerHTML = '🗑 اضغط تاني للتأكيد'; return; }
+  document.getElementById('chatSheet')?.remove();
+  try {
+    const { data, error } = await sb.rpc('chat_delete_message', { p_id: id });
+    if (error) throw error;
+    if (!data?.ok){ toast('مقدرناش نمسح الرسالة دي', 'error'); return; }
+    const m = state.chat.msgs.find(x => x.id === id);
+    if (m){ m.body = '🚫 الرسالة دي اتمسحت'; m.deleted_at = data.deleted_at; m.reactions = []; }
+    chatRenderMsgs(true);
+    toast('اتمسحت 🗑');
+  } catch(_){ toast('الرسالة ما اتمسحتش — جرّب تاني', 'error'); }
 }
 async function chatSaveEdit(body){
   const id = state.chat.editing, btn = $('chatSendBtn');
