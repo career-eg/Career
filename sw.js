@@ -2,7 +2,7 @@
 // Keep this SW file separate from the admin panel's SW to avoid cross-app confusion.
 // Bump CACHE_NAME whenever you deploy a new index.html so users get the update.
 
-const CACHE_NAME = 'careerk-user-v69';
+const CACHE_NAME = 'careerk-user-v70';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -92,6 +92,10 @@ self.addEventListener('push', event => {
       dir: 'rtl', lang: 'ar',
       data: { link: d.link || '', url: d.url || '' }
     });
+    // App-icon badge: exact unread count if the server sent one, otherwise a dot.
+    try {
+      if (self.navigator.setAppBadge) await (d.badge ? self.navigator.setAppBadge(d.badge) : self.navigator.setAppBadge());
+    } catch (_) {}
   })());
 });
 
