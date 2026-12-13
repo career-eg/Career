@@ -8298,6 +8298,18 @@ function notificationsHTML(){
   return `<div class="notifications-card"><h4>🔔 تنبيهاتك</h4>${items.map(n => `<div class="notify-item"><div class="notify-title">${escapeHTML(n.title || 'تنبيه')}</div><div class="notify-body">${escapeHTML(n.body || '')}</div><div class="notify-time">${timeAgo(n.created_at)}</div></div>`).join('')}</div>`;
 }
 
+// What the bell shows: no admin-only rows, no chat messages (they have their own 💬 inbox +
+// a phone notification), no doubled «👀 بروفايلك اتشاف» rows, and no ** markdown in the text.
+function bellFilter(list){
+  const seen = new Set();
+  return (list || []).filter(n => {
+    if (String(n.title || '').includes('[ADMIN]')) return false;
+    if (n.kind === 'chat' || String(n.ref_key || n.link || '').startsWith('chat:')) return false;
+    const k = (n.title || '') + '|' + (n.body || '');
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  }).map(n => Object.assign(n, { body: String(n.body || '').replace(/\*\*/g, '').trim() }));
+}
 async function loadMyNotifications(){
   state.notifications = [];
   if (!state.user) return;
@@ -8307,7 +8319,7 @@ async function loadMyNotifications(){
       // Hide notifications tagged with [ADMIN] — those are alerts for admins
       // that just happen to be stored under the user's row for schema reasons.
       // The user shouldn't see them in their own bell.
-      state.notifications = (data || []).filter(n => !String(n.title||'').includes('[ADMIN]'));
+      state.notifications = bellFilter(data || []);
     }
   } catch (_) {}
   refreshNotifyBellBadge();
@@ -12580,6 +12592,9 @@ async function chatInit(){
         } else {
           chatRefreshUnread();
           if (state.view === 'chats') chatLoadInbox();
+          // new message while elsewhere in the app: a short heads-up (the bell no longer lists chats)
+          if (!document.hidden){ toast('💬 وصلتك رسالة جديدة'); ckDing(); }
+          else if (!state.pushEndpoint) showPhoneNotification({ title:'💬 رسالة جديدة', body:String(m.body || '').slice(0, 120), link:'chat:' + m.sender_id });
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'receiver_id=eq.' + state.user.id }, (payload) => {
@@ -13902,7 +13917,8 @@ function subscribeMyNotifications(){
         const n = payload?.new;
         if (!n || !n.id || String(n.title || '').includes('[ADMIN]')) return;
         if (payload.eventType === 'UPDATE' && n.read_at) return;
-        state.notifications = [n].concat((state.notifications || []).filter(x => x.id !== n.id)).slice(0, 30);
+        if (n.kind === 'chat' || String(n.link || '').startsWith('chat:')) return;   // chats live in 💬, not in the bell
+        state.notifications = bellFilter([n].concat((state.notifications || []).filter(x => x.id !== n.id))).slice(0, 30);
         refreshNotifyBellBadge();
         renderNotifyPanelBody();
         if (n.kind === 'chat' && state.view === 'chat' && 'chat:' + state.chat.other === n.link) return;
