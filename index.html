@@ -5449,21 +5449,37 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
 .rb-head{margin-inline-start:6px}
 .rb-link{display:block;margin:10px auto 0;background:none;border:0;color:#8a5a00;font:800 12.5px var(--sans-ar);cursor:pointer;text-decoration:underline}
 .rb-links{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
-.rb-overlay{position:fixed;inset:0;background:rgba(10,25,35,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;padding:12px}
-@media(min-width:640px){.rb-overlay{align-items:center}}
-.rb-box{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:18px;direction:rtl;font-family:var(--sans-ar);max-height:90vh;overflow:auto}
-.rb-title{font-weight:900;font-size:16px;margin-bottom:4px;color:var(--sea-deep)}
-.rb-sub{font-size:12.5px;color:#5b6b75;margin:4px 0 10px;line-height:1.6}
-.rb-reasons{display:grid;gap:6px;margin-bottom:10px}
-.rb-r{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;cursor:pointer}
-.rb-box textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 13.5px var(--sans-ar);resize:vertical}
-.rb-actions{display:flex;gap:8px;margin-top:10px}
-.rb-send{flex:1;background:#c0392b;color:#fff;border:0;border-radius:12px;padding:11px;font:900 14px var(--sans-ar);cursor:pointer}
+.rb-overlay{position:fixed;inset:0;background:rgba(6,30,32,.5);z-index:9999;display:flex;align-items:flex-end;justify-content:center;animation:rbFade .18s ease}
+@media(min-width:640px){.rb-overlay{align-items:center;padding:12px}.rb-box{border-radius:22px!important}}
+@keyframes rbFade{from{opacity:0}to{opacity:1}}
+@keyframes rbUp{from{transform:translateY(24px)}to{transform:none}}
+.rb-box{background:#fffdf9;border-radius:24px 24px 0 0;max-width:460px;width:100%;padding:10px 16px calc(16px + env(safe-area-inset-bottom));direction:rtl;font-family:var(--sans-ar);max-height:92vh;overflow:auto;animation:rbUp .22s ease;box-shadow:0 -12px 32px rgba(0,0,0,.18)}
+.rb-grab{width:40px;height:4px;border-radius:9px;background:#e2d9cc;margin:2px auto 12px}
+.rb-head2{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.rb-ic{width:42px;height:42px;border-radius:14px;background:#fdecea;display:grid;place-items:center;font-size:20px;flex:0 0 auto}
+.rb-ht{flex:1;min-width:0}.rb-ht b{display:block;font-size:17px;font-weight:900;color:var(--sea-deep)}
+.rb-ht small{display:block;font-size:12px;color:#7a8790;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-x{width:34px;height:34px;border-radius:50%;border:0;background:#f1ece4;color:#5b6b75;font-size:14px;cursor:pointer;flex:0 0 auto}
+.rb-q{font-size:13px;font-weight:900;color:#5b6b75;margin:0 2px 8px}
+.rb-reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.rb-r{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:1.5px solid #ece4d8;background:#fff;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:800;color:#2b3a40;cursor:pointer;line-height:1.35;transition:border-color .15s,background .15s}
+.rb-r input{position:absolute;opacity:0;pointer-events:none}
+.rb-ri{font-size:19px;line-height:1}
+.rb-r:has(input:checked){border-color:#c0392b;background:#fff5f3;color:#9b2c20;box-shadow:0 0 0 3px rgba(192,57,43,.08)}
+.rb-box textarea{width:100%;box-sizing:border-box;border:1.5px solid #ece4d8;background:#fff;border-radius:14px;padding:10px 12px;font:500 13.5px var(--sans-ar);resize:none;min-height:58px}
+.rb-box textarea:focus{outline:0;border-color:#c0392b}
+.rb-send{display:block;width:100%;margin-top:12px;background:linear-gradient(135deg,#d9443a,#b5321f);color:#fff;border:0;border-radius:14px;padding:13px;font:900 15px var(--sans-ar);cursor:pointer;box-shadow:0 6px 16px rgba(192,57,43,.22)}
 .rb-send:disabled{opacity:.6}
-.rb-cancel{background:#eef2f4;border:0;border-radius:12px;padding:11px 16px;font:800 14px var(--sans-ar);cursor:pointer}
-.rb-block{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;text-align:center}
-.rb-blockbtn{width:100%;background:#fff;border:1.5px solid #c0392b;color:#c0392b;border-radius:12px;padding:10px;font:900 14px var(--sans-ar);cursor:pointer}
-.rb-blockbtn.is-on{border-color:#1e8e5a;color:#1e8e5a}
+.rb-note{font-size:11.5px;color:#7a8790;text-align:center;margin:8px 0 2px;line-height:1.6}
+.rb-blockrow{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;border:1px solid #ece4d8;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;text-align:start;font-family:var(--sans-ar)}
+.rb-bi{width:34px;height:34px;border-radius:11px;background:#f6f1ea;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+.rb-bt{flex:1;min-width:0}.rb-bt b{display:block;font-size:14px;font-weight:900;color:#b42318}.rb-bt small{display:block;font-size:11.5px;color:#7a8790;margin-top:1px}
+.rb-blockrow.is-on .rb-bt b{color:#1e8e5a}
+.rb-go{color:#b5ab9c;font-size:20px}
+.rb-title{font-weight:900;font-size:16px;margin:4px 0;color:var(--sea-deep)}
+.rb-sub{font-size:12.5px;color:#5b6b75;margin:4px 0 10px;line-height:1.6}
+.rb-actions{display:flex;gap:8px;margin-top:10px}.rb-actions .rb-send{margin-top:0;flex:1}
+.rb-cancel{background:#eef2f4;border:0;border-radius:14px;padding:11px 16px;font:800 14px var(--sans-ar);cursor:pointer}
 .rb-row{display:flex;align-items:center;gap:10px}
 .rb-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
 .rb-card-top{font-size:14px}
@@ -13058,12 +13074,12 @@ function reportLinkHTML(type, id, ownerId, label){
   return `<button type="button" class="rb-link" data-t="${type}" data-i="${escapeAttr(String(id || ''))}" data-u="${escapeAttr(ownerId || '')}" data-l="${escapeAttr(label || '')}" onclick="openReportSheet(this.dataset)">🚩 إبلاغ عن مخالفة / حظر</button>`;
 }
 const RB_REASONS = [
-  ['spam', 'سبام / إعلان مكرر'],
-  ['fake', 'بيانات مزيفة أو احتيال'],
-  ['abuse', 'إساءة أو تحرش'],
-  ['inappropriate', 'محتوى غير لائق'],
-  ['illegal', 'مخالف للقانون (زي بيع أدوية)'],
-  ['other', 'سبب آخر']
+  ['spam', 'سبام أو إعلان مكرر', '📢'],
+  ['fake', 'بيانات مزيفة أو نصب', '🎭'],
+  ['abuse', 'إساءة أو تحرش', '😠'],
+  ['inappropriate', 'محتوى مش لائق', '🙈'],
+  ['illegal', 'مخالف للقانون', '⚖️'],
+  ['other', 'سبب تاني', '💬']
 ];
 const RB_TYPES = { comment:'تعليق', job:'وظيفة', sale:'إعلان صيدلية', pharmacist:'بروفايل صيدلي', chat:'محادثة', user:'عضو' };
 function rbClose(){ document.getElementById('rbSheet')?.remove(); }
@@ -13695,23 +13711,29 @@ function openReportSheet(d){
   const blocked = isBlockedUser(uid);
   const el = document.createElement('div');
   el.id = 'rbSheet'; el.className = 'rb-overlay';
+  const what = RB_TYPES[t] || 'محتوى';
+  const sub = d.l && t !== 'chat' ? escapeHTML(String(d.l).slice(0, 60)) : '';
   el.innerHTML = `<div class="rb-box" role="dialog" aria-modal="true" aria-label="إبلاغ أو حظر">
-    <div class="rb-title">🚩 إبلاغ عن ${RB_TYPES[t] || 'محتوى'}${d.l ? ' — ' + escapeHTML(String(d.l).slice(0, 60)) : ''}</div>
-    <div class="rb-sub">البلاغ بيوصل لإدارة CareerK وبنراجعه في أسرع وقت. اسمك مش بيظهر للطرف التاني.</div>
-    <div class="rb-reasons">${RB_REASONS.map(([k, v], i) => `<label class="rb-r"><input type="radio" name="rbReason" value="${k}" ${i === 0 ? 'checked' : ''}> ${v}</label>`).join('')}</div>
-    <textarea id="rbDetails" maxlength="1000" rows="3" placeholder="تفاصيل تساعدنا (اختياري)"></textarea>
-    <div class="rb-actions">
-      <button type="button" class="rb-send" id="rbSend">إرسال البلاغ</button>
-      <button type="button" class="rb-cancel" id="rbCancel">إلغاء</button>
+    <div class="rb-grab"></div>
+    <div class="rb-head2">
+      <span class="rb-ic">🚩</span>
+      <div class="rb-ht"><b>إبلاغ عن ${what}</b>${sub ? `<small>${sub}</small>` : ''}</div>
+      <button type="button" class="rb-x" id="rbX" aria-label="إغلاق">✕</button>
     </div>
-    ${uid ? `<div class="rb-block">
-      <button type="button" class="rb-blockbtn ${blocked ? 'is-on' : ''}" id="rbBlock">${blocked ? '✅ إلغاء حظر العضو' : '🚫 حظر العضو ده'}</button>
-      <div class="rb-sub">${blocked ? 'هيرجع يقدر يراسلك وهتشوف إعلاناته تاني.' : 'مش هيقدر يراسلك، ومش هتشوف وظايفه أو إعلاناته أو بروفايله.'}</div>
-    </div>` : ''}
+    <div class="rb-q">إيه المشكلة؟</div>
+    <div class="rb-reasons">${RB_REASONS.map(([k, v, ic], i) => `<label class="rb-r"><input type="radio" name="rbReason" value="${k}" ${i === 0 ? 'checked' : ''}><span class="rb-ri">${ic}</span><span>${v}</span></label>`).join('')}</div>
+    <textarea id="rbDetails" maxlength="1000" rows="2" placeholder="عايز تضيف تفاصيل؟ (اختياري)"></textarea>
+    <button type="button" class="rb-send" id="rbSend">إرسال البلاغ</button>
+    <div class="rb-note">🔒 اسمك مش بيظهر للطرف التاني، وإدارة CareerK بتراجع البلاغ في أسرع وقت.</div>
+    ${uid ? `<button type="button" class="rb-blockrow ${blocked ? 'is-on' : ''}" id="rbBlock">
+      <span class="rb-bi">${blocked ? '✅' : '🚫'}</span>
+      <span class="rb-bt"><b>${blocked ? 'إلغاء حظر العضو' : 'حظر العضو ده'}</b><small>${blocked ? 'هيرجع يقدر يراسلك وهتشوف إعلاناته تاني.' : 'مش هيقدر يراسلك، ومش هتشوف حاجاته تاني.'}</small></span>
+      <span class="rb-go">‹</span>
+    </button>` : ''}
   </div>`;
   el.addEventListener('click', e => { if (e.target === el) rbClose(); });
   document.body.appendChild(el);
-  el.querySelector('#rbCancel').onclick = rbClose;
+  el.querySelector('#rbX').onclick = rbClose;
   el.querySelector('#rbSend').onclick = () => submitReport(t, id, uid);
   if (uid) el.querySelector('#rbBlock').onclick = () => toggleBlock(uid, !blocked);
 }
