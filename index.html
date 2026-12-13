@@ -13215,16 +13215,18 @@ async function cyLoad(more){
   cyRenderMe();
   const c = state.cy;
   if (c.busy) return;
-  if (!more){ c.rows = []; c.done = false; list.innerHTML = '<div class="cy-empty"><span class="spinner"></span></div>'; }
+  if (!more){ c.rows = []; c.done = false; c.cursor = null; list.innerHTML = '<div class="cy-empty"><span class="spinner"></span></div>'; }
   c.busy = true;
   const kind = c.kind;
   try {
-    const before = more && c.rows.length ? c.rows[c.rows.length - 1].created_at : null;
+    const before = more ? (c.cursor || null) : null;
     const { data, error } = await sb.rpc('community_feed', { p_kind: kind || null, p_before: before, p_limit: 20, p_id: null });
     if (error) throw error;
     if (kind !== c.kind) return;
     const hid = cyHiddenSet();
-    const rows = (data || []).filter(r => !isBlockedUser(r.user_id) && !hid.has(r.id));
+    // A post hidden by the admin disappears from the feed for everyone (admins manage it from the admin panel).
+    const rows = (data || []).filter(r => !r.is_hidden && !isBlockedUser(r.user_id) && !hid.has(r.id));
+    if ((data || []).length) c.cursor = data[data.length - 1].created_at;
     c.rows = c.rows.concat(rows); c.done = (data || []).length < 20;
     list.innerHTML = c.rows.length ? c.rows.map(r => cyCardHTML(r)).join('')
       : `<div class="cy-empty">لسه مفيش بوستات هنا.<br>كن أول واحد يكتب 👆</div>`;
