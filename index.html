@@ -13176,7 +13176,9 @@ function cyTipBody(body, open, ic){
   ic = ic || '💡';
   const lines = String(body || '').split('\n');
   const title = (lines.shift() || '').replace(/^\s*💡\s*/, '').replace(/\*\*/g, '');
-  const rest = lines.join('\n').replace(/^\s+/, '').replace(/\n{3,}/g, '\n\n');
+  let rest = lines.join('\n').replace(/^\s+/, '').replace(/\n{3,}/g, '\n\n');
+  // «تسويق صيدليتك»: show "افهم أهل المنطقة · 1/64" instead of the word «الدرس»
+  rest = rest.replace(/^الدرس\s+(\d+)\s+من\s+(\d+)\s*·\s*(.+)$/m, '$3 · $1/$2');
   return `<div class="cy-tip-title">${ic} ${escapeHTML(title)}</div><p class="cy-body" ${open}>${richText(rest)}</p>`;
 }
 // **كلام** → bold (text is escaped first, so it's safe)
