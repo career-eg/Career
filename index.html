@@ -5570,6 +5570,15 @@ html.in-app .install-header-btn,html.in-app .install-only{display:none !importan
 .cy-chips::-webkit-scrollbar{display:none}
 .cy-chips button{flex:0 0 auto;border:1.5px solid var(--line,#e5ded3);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .cy-chips button.on{background:var(--sea,#0f3b3a);border-color:var(--sea,#0f3b3a);color:#fff}
+.sup-welcome{background:#fff;border:1px solid #f0e2c8;border-radius:18px;padding:14px;margin:6px 2px 14px;box-shadow:0 4px 14px rgba(6,47,48,.05)}
+.sup-w-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sup-w-top img{width:40px;height:40px;border-radius:12px}
+.sup-w-top b{display:block;font-size:15px;font-weight:900;color:#062F30}
+.sup-w-top small{display:block;font-size:12px;font-weight:700;color:#0f7a5a}
+.sup-welcome p{margin:0 0 10px;font-size:13px;line-height:1.7;color:#4b5563}
+.sup-welcome p a{color:#c25e00;font-weight:800}
+.sup-topics{display:flex;flex-wrap:wrap;gap:6px}
+.sup-topics button{border:1px solid #f3c77a;background:#fff8ec;color:#7a4a00;border-radius:999px;padding:7px 11px;font:800 12.5px var(--sans-ar);cursor:pointer}
 .chat-row-support{background:linear-gradient(90deg,#fff7ea,#fff);border-color:#f5d9a3 !important}
 .chat-support-tag{font-size:10.5px;font-weight:900;background:#fff0d6;color:#9a5b00;border-radius:99px;padding:1px 7px;margin-inline-start:4px}
 .chat-head-name small a{color:inherit;text-decoration:underline}
@@ -12658,6 +12667,20 @@ function openSupportChat(ev){
   state.chat.context = null; state.chat.adminMode = false;
   go('chat', CK_SUPPORT_ID);
 }
+// Top of the support chat: who we are, how fast we answer, and one-tap topics.
+const SUPPORT_TOPICS = [['🔐','مشكلة في حسابي'],['✅','التوثيق'],['💼','وظيفة أو إعلان'],['🚩','بلاغ عن إساءة'],['💡','اقتراح']];
+function supportWelcomeHTML(){
+  return `<div class="sup-welcome">
+      <div class="sup-w-top"><img src="./icon-192.png" alt="" onerror="this.src='./icon-512.png'"><div><b>دعم CareerK</b><small>فريقنا بيرد هنا، غالبًا خلال ساعات</small></div></div>
+      <p>اكتب مشكلتك أو سؤالك أو اقتراحك، وكل التفاصيل في رسالة واحدة. وتقدر تراسلنا كمان على <a href="mailto:${CK_SUPPORT_EMAIL}">${CK_SUPPORT_EMAIL}</a></p>
+      <div class="sup-topics">${SUPPORT_TOPICS.map(([i, t]) => `<button type="button" onclick="supportTopic('${t}')">${i} ${t}</button>`).join('')}</div>
+    </div>`;
+}
+function supportTopic(t){
+  const inp = $('chatInput'); if (!inp) return;
+  inp.value = 'بخصوص ' + t + ': ';
+  inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch(_){}
+}
 function supportRowHTML(r){
   const card = r?.other || { name:'CareerK', avatar:'https://careerk.net/icon-512.png', verified:true, role:'platform' };
   return `<button type="button" class="chat-row chat-row-support ${r?.unread ? 'is-unread' : ''}" onclick="openSupportChat()">
@@ -12826,12 +12849,14 @@ function chatRenderMsgs(keepScroll){
   const list = $('chatThreadList'); if (!list) return;
   const prevTop = list.scrollTop;
   const me = state.chat.viewer || state.user?.id;
+  const supHead = (state.chat.other === CK_SUPPORT_ID && !state.chat.adminMode) ? supportWelcomeHTML() : '';
+  if (!state.chat.msgs.length && supHead){ list.innerHTML = supHead; return; }
   if (!state.chat.msgs.length){
     list.innerHTML = `<div class="chat-empty">ابدأ المحادثة 👋<br><small>اكتب رسالتك تحت واضغط ➤</small><br><small style="opacity:.7">🔒 ممنوع الإساءة أو السبام — الإدارة ممكن تراجع المحادثات لحماية الأعضاء.</small></div>`;
     return;
   }
   let lastDay = '';
-  list.innerHTML = state.chat.msgs.map(m => {
+  list.innerHTML = supHead + state.chat.msgs.map(m => {
     const day = new Date(m.created_at).toDateString();
     const sep = day !== lastDay ? `<div class="chat-day">${new Date(m.created_at).toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' })}</div>` : '';
     lastDay = day;
