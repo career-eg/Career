@@ -13802,8 +13802,9 @@ function armAutoPush(){
   try {
     if (!state.user || !('Notification' in window) || Notification.permission !== 'default' || state.pushArmed) return;
     state.pushArmed = true;
-    autoAskPush();   // some browsers (and the installed app) allow it right away
-    document.addEventListener('pointerdown', () => autoAskPush(), { once: true, capture: true });
+    // Phones only allow the permission prompt from a real tap. On touch screens "pointerdown" doesn't
+    // count as one (only touchend / click do), so we wait for the first click anywhere in the app.
+    document.addEventListener('click', () => autoAskPush(), { once: true, capture: true });
   } catch(_){}
 }
 // ---- Web Push: register this device so notifications arrive even with the app closed ----
