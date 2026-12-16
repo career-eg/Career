@@ -7451,6 +7451,21 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: true
   }
 });
+// 🔒 v101: private member data (WhatsApp, license, CV, plans) is no longer readable from the
+// tables. Own row comes from my_pharmacist(); pharmacy rows are read with a fixed column list.
+const PH_COLS = 'id,user_id,name,governorate,city,address,whatsapp,description,logo_url,is_verified,created_at,updated_at,is_active,avatar_url';
+async function ckMine(){ const r = await sb.rpc('my_pharmacist'); return { data: r.data || null, error: r.error || null }; }
+async function ckSaveMine(payload, id){
+  const u = await sb.from('pharmacists').update(payload).eq('id', id);
+  if (u.error) return { data: null, error: u.error };
+  return ckMine();
+}
+async function ckInsertMine(payload){
+  const r = await sb.from('pharmacists').insert(payload).select('id').single();
+  if (r.error) return { data: null, error: r.error };
+  return ckMine();
+}
+
 
 // Convert a WhatsApp number to a synthetic email for Supabase auth.
 // The site now stores new accounts in one clean format, but login also tries old formats
@@ -8677,7 +8692,7 @@ async function submitVerificationRequest(){
     const url = await uploadAvatarFile(file, state.user.id, 'verification-card');
     const payload = { verification_card_url: url, verification_status: 'pending' };
     if (state.profile.data.is_verified !== true) payload.is_verified = false;
-    const { data, error } = await sb.from('pharmacists').update(payload).eq('id', state.profile.data.id).select().single();
+    const { data, error } = await ckSaveMine(payload, state.profile.data.id);
     if (error) throw error;
     state.profile.data = data;
     // Ping admin so they know a fresh proof needs review.
@@ -8889,6 +8904,28 @@ function closeContactGate(ev){
   if (modal) modal.style.display = 'none';
 }
 
+// 🔒 v101: a pharmacist's WhatsApp is fetched only on tap, and only for verified members
+// (the server checks and counts it; max 60 different numbers a day).
+function waPharmacistBtnHTML(pid, message){
+  return `<button class="job-view-btn wa-direct-btn" type="button" data-pid="${escapeAttr(pid || '')}" data-msg="${escapeAttr(message || '')}" onclick="contactPharmacist(this.dataset.pid,this.dataset.msg,event)">واتساب<span class="wa-x"> مباشر →</span></button>`;
+}
+async function contactPharmacist(pid, message, ev){
+  if (ev) ev.stopPropagation();
+  if (!state.user){ openContactGate('register'); return; }
+  if (state.profile?.role === 'pharmacist' && state.profile?.data?.is_verified !== true && !state.profile?.data?.is_helper){
+    openContactGate('verify'); return;
+  }
+  let res;
+  try { res = (await sb.rpc('pharmacist_whatsapp', { p_id: pid })).data; } catch(_){ res = null; }
+  if (!res || !res.ok){
+    const e = res?.error;
+    if (e === 'verify_required') return openContactGate('verify');
+    if (e === 'login_required') return openContactGate('register');
+    if (e === 'daily_limit') return toast('وصلت للحد اليومي لأرقام الواتساب 🙏 كلّم الصيادلة من شات كريرك، أو جرّب بكرة.', 'error');
+    return toast('رقم الواتساب مش متاح دلوقتي.', 'error');
+  }
+  contactViaWhatsApp(res.whatsapp, message);
+}
 function waButtonHTML(number, message, fallbackView, fallbackId){
   const hasNumber = !!normalizeWhatsAppNumber(number);
   if (hasNumber) {
@@ -9316,13 +9353,13 @@ async function submitRegisterPharmacy(e){
       whatsapp: wa,
       description: $('rp_desc').value.trim() || null,
       avatar_url: null
-    }).select().single();
+    }).select(PH_COLS).single();
     if (pErr) throw pErr;
     const rpAvatarFile = $('rp_avatar_file')?.files?.[0] || null;
     if (rpAvatarFile) {
       try {
         const avatarUrl = await uploadAvatarFile(rpAvatarFile, userId, 'pharmacy');
-        const { data: updatedPharmacy, error: avatarErr } = await sb.from('pharmacies').update({ avatar_url: avatarUrl }).eq('id', pharmacy.id).select().single();
+        const { data: updatedPharmacy, error: avatarErr } = await sb.from('pharmacies').update({ avatar_url: avatarUrl }).eq('id', pharmacy.id).select(PH_COLS).single();
         if (avatarErr) throw avatarErr;
         Object.assign(pharmacy, updatedPharmacy);
       } catch (avatarErr) {
@@ -9423,16 +9460,16 @@ async function submitRegisterPharmacist(e){
     // column doesn't exist in the DB yet, drop it from the payload and retry.
     let pharmacist;
     let payload = { ...basePayload, available_for_training: trainingChecked, available_owner_registration: ownerChecked };
-    let attempt = await sb.from('pharmacists').insert(payload).select().single();
+    let attempt = await ckInsertMine(payload);
     if (attempt.error){
       const msg = String(attempt.error.message||'');
       if (/available_for_training/i.test(msg)){
         delete payload.available_for_training;
-        attempt = await sb.from('pharmacists').insert(payload).select().single();
+        attempt = await ckInsertMine(payload);
       }
       if (attempt.error && /available_owner_registration/i.test(String(attempt.error.message||''))){
         delete payload.available_owner_registration;
-        attempt = await sb.from('pharmacists').insert(payload).select().single();
+        attempt = await ckInsertMine(payload);
       }
       if (attempt.error) throw attempt.error;
     }
@@ -9453,7 +9490,7 @@ async function submitRegisterPharmacist(e){
     if (rsAvatarFile) {
       try {
         const avatarUrl = await uploadAvatarFile(rsAvatarFile, userId, 'pharmacist');
-        const { data: updatedPharmacist, error: avatarErr } = await sb.from('pharmacists').update({ avatar_url: avatarUrl }).eq('id', pharmacist.id).select().single();
+        const { data: updatedPharmacist, error: avatarErr } = await ckSaveMine({ avatar_url: avatarUrl }, pharmacist.id);
         if (avatarErr) throw avatarErr;
         Object.assign(pharmacist, updatedPharmacist);
       } catch (avatarErr) {
@@ -9729,8 +9766,8 @@ async function loadProfile(){
   // ⚡ Fire the independent queries together instead of one after another.
   const notifP = loadMyNotifications();
   const [{ data: pharmacist }, pharmacyRes] = await Promise.all([
-    sb.from('pharmacists').select('*').eq('user_id', state.user.id).maybeSingle(),
-    sb.from('pharmacies').select('*').eq('user_id', state.user.id).maybeSingle()
+    ckMine(),
+    sb.from('pharmacies').select(PH_COLS).eq('user_id', state.user.id).maybeSingle()
   ]);
   if (pharmacist){
     state.profile = { role: 'pharmacist', data: pharmacist };
@@ -9770,7 +9807,7 @@ async function ensurePharmacyForCurrentUser(pharmacyNameOverride){
   }
   // Pharmacist account: look for an existing linked pharmacy record.
   const { data: existing, error: exErr } = await sb.from('pharmacies')
-    .select('*').eq('user_id', state.user.id).maybeSingle();
+    .select(PH_COLS).eq('user_id', state.user.id).maybeSingle();
   if (exErr) throw exErr;
   if (existing) return existing;
   // Create one on the fly using the pharmacist's info.
@@ -9787,7 +9824,7 @@ async function ensurePharmacyForCurrentUser(pharmacyNameOverride){
     description: p.bio || null,
     avatar_url: p.avatar_url || null
   };
-  const { data: created, error: cErr } = await sb.from('pharmacies').insert(payload).select().single();
+  const { data: created, error: cErr } = await sb.from('pharmacies').insert(payload).select(PH_COLS).single();
   if (cErr) throw cErr;
   return created;
 }
@@ -10167,7 +10204,7 @@ function clearSalesFilters(){
 async function loadSaleDetail(id){
   const container = $('saleDetailContent');
   container.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
-  const { data, error } = await sb.from('pharmacy_sales').select('*, pharmacies(*)').eq('id', id).maybeSingle();
+  const { data, error } = await sb.from('pharmacy_sales').select('*, pharmacies(' + PH_COLS + ')').eq('id', id).maybeSingle();
   if (error || !data){
     container.innerHTML = '<div class="form-error">'+(error?.message || L('err_generic'))+'</div>';
     return;
@@ -10777,7 +10814,7 @@ async function deleteSale(id){
 async function loadJobDetail(id){
   const container = $('jobDetailContent');
   container.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
-  const { data, error } = await sb.from('jobs').select('*, pharmacies(*)').eq('id', id).maybeSingle();
+  const { data, error } = await sb.from('jobs').select('*, pharmacies(' + PH_COLS + ')').eq('id', id).maybeSingle();
   if (error || !data){
     container.innerHTML = '<div class="form-error">'+ (error?.message || L('err_generic')) +'</div>';
     return;
@@ -10868,7 +10905,7 @@ async function loadPharmacists(){
   // is intentionally excluded here — we load it only when the user opens a
   // specific pharmacist detail page. This can shrink the response 10-100x
   // when many pharmacists have CVs with photos.
-  const listCols = 'id,user_id,full_name,city,governorate,avatar_url,years_experience,bio,whatsapp,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,cv_updated_at,created_at';
+  const listCols = 'id,user_id,full_name,city,governorate,avatar_url,years_experience,bio,is_verified,verification_status,looking_for_work,available_manager_registration,available_owner_registration,available_for_training,available_shifts,cv_visible,cv_updated_at,created_at';
   let q = sb.from('pharmacists').select(listCols).order('created_at', { ascending: false });
   if (anyFilter){
     if (wantsWork) q = q.eq('looking_for_work', true);
@@ -10943,7 +10980,7 @@ function pharmacistCardHTML(p){
     ${tags ? `<div class="pc-tags">${tags}</div>` : ''}
     ${p.bio ? '<p class="pc-bio">' + escapeHTML(p.bio) + '</p>' : ''}
     <div class="pc-foot" onclick="event.stopPropagation()">
-      ${waButtonHTML(p.whatsapp, L('contact_pharmacist_prefill'), 'pharmacist', p.id)}
+      ${waPharmacistBtnHTML(p.id, L('contact_pharmacist_prefill'))}
       ${p.user_id ? `<button type="button" class="pc-more pc-chat" data-u="${escapeAttr(p.user_id)}" onclick="openChatWith(this.dataset.u,'',event)">💬 شات</button>` : `<button type="button" class="pc-more" onclick="go('pharmacist','${p.id}')">البروفايل ←</button>`}
     </div>
   </div>`;
@@ -10976,7 +11013,7 @@ function clearPharmacistFilters(){
 async function loadPharmacistDetail(id){
   const container = $('pharmacistDetailContent');
   container.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
-  const { data, error } = await sb.from('pharmacists').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await sb.rpc('pharmacist_profile', { p_id: id });
   if (error || !data){
     container.innerHTML = '<div class="form-error">'+ (error?.message || L('err_generic')) +'</div>';
     return;
@@ -11139,7 +11176,6 @@ function renderCvHtmlFromData(cv){
 }
 
 function renderPharmacistDetail(p){
-  const waNumber = (p.whatsapp || '').replace(/[^\d]/g,'');
   const msg = L('contact_pharmacist_prefill');
   const container = $('pharmacistDetailContent');
   const govName = gov(p.governorate);
@@ -11178,7 +11214,7 @@ function renderPharmacistDetail(p){
     <div class="contact-box">
       <div class="contact-box-title">تواصل مع الصيدلي</div>
       <div class="contact-box-text">${escapeHTML(withDoctorPrefix(p.full_name))}</div>
-      ${waNumber ? `<button class="wa-btn" type="button" data-wa="${escapeAttr(waNumber)}" data-msg="${escapeAttr(msg)}" onclick="contactViaWhatsApp(this.dataset.wa,this.dataset.msg,event)">${L('contact_via_wa')}</button>` : `<button class="wa-btn disabled" type="button" disabled>${L('contact_via_wa')}</button>`}
+      <button class="wa-btn" type="button" data-pid="${escapeAttr(p.id)}" data-msg="${escapeAttr(msg)}" onclick="contactPharmacist(this.dataset.pid,this.dataset.msg,event)">${L('contact_via_wa')}</button>
       ${chatBtnHTML(p.user_id, '')}
       <div class="wa-note">${L('contact_msg_note')}</div>
     </div>
@@ -11561,7 +11597,7 @@ async function toggleAvailability(field){
     : (otherFlagsOn ? offLabelsWithOthers : offLabelsAlone);
   try {
     const payload = {}; payload[field] = newValue;
-    const { data, error } = await sb.from('pharmacists').update(payload).eq('id', state.profile.data.id).select().single();
+    const { data, error } = await ckSaveMine(payload, state.profile.data.id);
     if (error) throw error;
     state.profile.data = data;
     toast(labels[field] || 'اتحدّث', 'success');
@@ -11863,7 +11899,7 @@ async function submitPharmacyProfileEdit(e){
       description: $('pp_desc').value.trim() || null,
       avatar_url: avatarUrl
     };
-    const { data, error } = await sb.from('pharmacies').update(payload).eq('id', state.profile.data.id).select().single();
+    const { data, error } = await sb.from('pharmacies').update(payload).eq('id', state.profile.data.id).select(PH_COLS).single();
     if (error) throw error;
     state.profile.data = data;
     toast(L('toast_profile_updated'), 'success');
@@ -12058,7 +12094,7 @@ async function submitProfileEdit(e){
       avatar_url: avatarUrl,
       available_shifts: shifts
     };
-    const result = await sb.from('pharmacists').update(payload).eq('id', state.profile.data.id).select().single();
+    const result = await ckSaveMine(payload, state.profile.data.id);
     const { data, error } = result;
     if (error) throw error;
     state.profile.data = data;
@@ -12222,7 +12258,7 @@ async function removeMyPhoto(){
   if (!confirmSafe('تمسح صورة البروفايل؟')) return;
   try {
     const table = state.profile.role === 'pharmacy' ? 'pharmacies' : 'pharmacists';
-    const { data, error } = await sb.from(table).update({ avatar_url: null }).eq('id', state.profile.data.id).select().single();
+    const { data, error } = table === 'pharmacists' ? await ckSaveMine({ avatar_url: null }, state.profile.data.id) : await sb.from(table).update({ avatar_url: null }).eq('id', state.profile.data.id).select(PH_COLS).single();
     if (error) throw error;
     state.profile.data = data;
     toast(L('toast_photo_removed'), 'success');
@@ -14090,7 +14126,7 @@ async function saveAlertPrefs(btn){
   if (d.on && !d.govs.length) return toast('اختار محافظة واحدة على الأقل', 'error');
   btn.disabled = true;
   try {
-    const { data, error } = await sb.from('pharmacists').update({ job_alerts: d.on, alert_govs: d.govs, alert_shifts: d.shifts }).eq('id', state.profile.data.id).select().single();
+    const { data, error } = await ckSaveMine({ job_alerts: d.on, alert_govs: d.govs, alert_shifts: d.shifts }, state.profile.data.id);
     if (error) throw error;
     state.profile.data = data;
     toast(d.on ? '✅ هيوصلك تنبيه بأي وظيفة في ' + d.govs.map(gov).join('، ') : 'التنبيهات اتقفلت', 'success');
