@@ -903,12 +903,12 @@ async function refreshAuth(){
       // works and can identify the pharmacist for other flows.
       let p = null;
       try {
-        const r = await sb.rpc('my_pharmacist');
+        const r = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
         if (r.error) throw r.error;
         p = r.data;
       } catch (err) {
         console.warn('CV columns missing or query failed, falling back:', err?.message||err);
-        const r2 = await sb.rpc('my_pharmacist');
+        const r2 = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
         p = r2.data ? { ...r2.data, cv_data:null, cv_visible:false, _cv_columns_missing:true } : null;
       }
       authState.pharmacist = p || null;
@@ -963,7 +963,7 @@ async function saveCvToProfile(){
     }
     if (!authState.pharmacist){
       // One more attempt: query directly without any RLS-affected shortcut
-      const { data: freshP, error: fetchErr } = await sb.rpc('my_pharmacist');
+      const { data: freshP, error: fetchErr } = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
       if (fetchErr){
         console.error('CV save — pharmacist lookup error:', fetchErr);
         if (status){

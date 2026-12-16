@@ -7454,7 +7454,12 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 // 🔒 v101: private member data (WhatsApp, license, CV, plans) is no longer readable from the
 // tables. Own row comes from my_pharmacist(); pharmacy rows are read with a fixed column list.
 const PH_COLS = 'id,user_id,name,governorate,city,address,whatsapp,description,logo_url,is_verified,created_at,updated_at,is_active,avatar_url';
-async function ckMine(){ const r = await sb.rpc('my_pharmacist'); return { data: r.data || null, error: r.error || null }; }
+const ckNoRpc = e => !!e && (e.code === 'PGRST202' || /could not find the function|schema cache/i.test(e.message || ''));
+async function ckMine(){
+  const r = await sb.rpc('my_pharmacist');
+  if (ckNoRpc(r.error) && state.user) return sb.from('pharmacists').select('*').eq('user_id', state.user.id).maybeSingle(); // before SQL v101
+  return { data: r.data || null, error: r.error || null };
+}
 async function ckSaveMine(payload, id){
   const u = await sb.from('pharmacists').update(payload).eq('id', id);
   if (u.error) return { data: null, error: u.error };
@@ -8916,7 +8921,13 @@ async function contactPharmacist(pid, message, ev){
     openContactGate('verify'); return;
   }
   let res;
-  try { res = (await sb.rpc('pharmacist_whatsapp', { p_id: pid })).data; } catch(_){ res = null; }
+  try {
+    const r = await sb.rpc('pharmacist_whatsapp', { p_id: pid });
+    if (ckNoRpc(r.error)){ // before SQL v101
+      const o = await sb.from('pharmacists').select('whatsapp').eq('id', pid).maybeSingle();
+      res = o.data?.whatsapp ? { ok: true, whatsapp: o.data.whatsapp } : null;
+    } else res = r.data;
+  } catch(_){ res = null; }
   if (!res || !res.ok){
     const e = res?.error;
     if (e === 'verify_required') return openContactGate('verify');
@@ -11013,7 +11024,8 @@ function clearPharmacistFilters(){
 async function loadPharmacistDetail(id){
   const container = $('pharmacistDetailContent');
   container.innerHTML = '<div class="page-loading"><div class="spinner"></div><div>'+L('loading')+'</div></div>';
-  const { data, error } = await sb.rpc('pharmacist_profile', { p_id: id });
+  let { data, error } = await sb.rpc('pharmacist_profile', { p_id: id });
+  if (ckNoRpc(error)) ({ data, error } = await sb.from('pharmacists').select('*').eq('id', id).maybeSingle()); // before SQL v101
   if (error || !data){
     container.innerHTML = '<div class="form-error">'+ (error?.message || L('err_generic')) +'</div>';
     return;

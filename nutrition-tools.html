@@ -2115,12 +2115,12 @@ async function refreshAuth(){
     if (!authState.user){ authState.pharmacist = null; authState.ready = true; return; }
     // Try the full query first — with meal_plan. Fall back to bare query if
     // the column doesn't exist yet (migration not yet applied).
-    const full = await sb.rpc('my_pharmacist');
+    const full = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
     if (full.error){
       const msg = String(full.error.message || '');
       if (/meal_plan|does not exist|column/i.test(msg)){
         authState.mealColumnsExist = false;
-        const bare = await sb.rpc('my_pharmacist');
+        const bare = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
         authState.pharmacist = bare.data;
       }
     } else {
