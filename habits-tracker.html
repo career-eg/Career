@@ -1003,18 +1003,12 @@ async function refreshAuth(){
     const { data: sess } = await sb.auth.getSession();
     authState.user = sess?.session?.user || null;
     if (!authState.user) return;
-    const full = await sb.from('pharmacists')
-      .select('id, user_id, habits_data')
-      .eq('user_id', authState.user.id)
-      .maybeSingle();
+    const full = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
     if (full.error){
       const msg = String(full.error.message || '');
       if (/habits_data|does not exist|column/i.test(msg)){
         authState.habitsColumnsExist = false;
-        const bare = await sb.from('pharmacists')
-          .select('id, user_id')
-          .eq('user_id', authState.user.id)
-          .maybeSingle();
+        const bare = await (async()=>{const r=await sb.rpc('my_pharmacist');if(r.error&&(r.error.code==='PGRST202'||/could not find the function|schema cache/i.test(r.error.message||'')))return sb.from('pharmacists').select('*').eq('user_id',authState.user.id).maybeSingle();return r;})();
         authState.pharmacist = bare.data;
       }
     } else {
