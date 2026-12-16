@@ -12239,6 +12239,12 @@ async function uploadAvatarFile(file, userId, role){
   const cleanRole = String(role || 'avatar').replace(/[^a-z0-9_-]/gi, '') || 'avatar';
   const randomPart = Math.random().toString(36).slice(2, 10);
   const path = `${currentUserId}/${cleanRole}-${Date.now()}-${randomPart}.${ext}`;
+  // 🔒 v102: ID / syndicate cards go to the private bucket; only the owner and the admin team can open them.
+  if (/^verification/i.test(cleanRole)){
+    const pr = await sb.storage.from('career-private').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (!pr.error) return 'ckpriv://career-private/' + path;
+    console.warn('[private upload]', pr.error); // bucket not ready yet: fall back to the old place
+  }
   const { error } = await sb.storage.from(AVATAR_BUCKET).upload(path, file, {
     cacheControl: '31536000',
     upsert: true,
