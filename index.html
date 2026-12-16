@@ -6834,7 +6834,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
                to the bare essentials (name + WhatsApp + city + password). -->
           <input type="hidden" id="rs_license" value="">
           <div id="rs_shifts" hidden></div>
-          <input type="checkbox" id="rs_looking" hidden>
+          <input type="checkbox" id="rs_looking" hidden checked>
           <input type="checkbox" id="rs_manager" hidden>
           <input type="checkbox" id="rs_owner" hidden>
           <input type="checkbox" id="rs_training" hidden>
@@ -9413,7 +9413,7 @@ async function submitRegisterPharmacist(e){
       verification_card_url: verificationUrl,
       verification_status: verificationUrl ? 'pending' : 'none',
       is_verified: false,
-      looking_for_work: $('rs_looking')?.checked === true,
+      looking_for_work: $('rs_looking') ? $('rs_looking').checked : true, // default: visible in the pharmacists list
       available_manager_registration: $('rs_manager')?.checked === true,
       available_shifts: shifts
     };
