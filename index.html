@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<!-- 🔒 security basics (v103): no plugins, no <base> hijack, https only, no full URLs to other sites, never inside someone else's frame -->
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location.href}catch(e){document.documentElement.style.display='none'}}</script>
 <script>
 /* Refresh: if we're going to reopen the last page, don't flash the home page first */
 (function(){try{
