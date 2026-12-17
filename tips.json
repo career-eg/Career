@@ -518,5 +518,61 @@
   "body": "FDA طلبت تعديل نشرات علاجات الهرمونات لسن اليأس: شالت تحذير الخرف المحتمل وخففت الصندوق الأسود. لكن تحذير سرطان بطانة الرحم فاضل في الإستروجين لوحده، ومعلومات القلب والثدي لسه في النشرة. أي ست عندها أسئلة عن علاجها تراجع الطبيب.",
   "source": "FDA — Menopausal hormone therapy labeling",
   "url": "https://www.fda.gov/drugs/drug-alerts-and-statements/fda-requests-labeling-changes-related-safety-information-clarify-benefitrisk-considerations"
+ },
+ {
+  "date": "2027-01-16",
+  "category": "interaction",
+  "title": "🍊 الفيكسوفينادين: بمية بس، مش بعصير",
+  "body": "NHS بتقول الفيكسوفينادين ما يتاخدش مع عصير برتقال أو تفاح أو جريب فروت لأنهم بيقللوا مفعوله، يتاخد بمية. ولو المريض بياخد مضاد حموضة فيه ألومنيوم أو ماغنسيوم يسيب حوالي ساعتين بينهم.",
+  "source": "NHS — Fexofenadine",
+  "url": "https://www.nhs.uk/medicines/fexofenadine/how-and-when-to-take-fexofenadine/"
+ },
+ {
+  "date": "2027-01-17",
+  "category": "news",
+  "title": "🚨 هيئة الدواء: سحب تشغيلة من ألفافين 600 وتحذير من Well Baby",
+  "body": "هيئة الدواء أمرت بسحب التشغيلة رقم 24127196 من أقراص Alphafen 600 (إيبوبروفين) لعدم مطابقتها للمواصفات، والسحب للتشغيلة دي بس. وحذّرت من عبوات Well Baby Liquid Viscous للانتفاخ مجهولة المصدر وغير مسجلة. راجع اللي عندك، وأي عبوة مشكوك فيها بلّغ عنها على 15301.",
+  "source": "هيئة الدواء المصرية — سحب وتحذير (عبر القاهرة مباشر)",
+  "url": "https://www.cairomubasher.com/273071"
+ },
+ {
+  "date": "2027-01-18",
+  "category": "dosing",
+  "title": "⏱️ الدومبيريدون: 3 مرات بالكتير ولمدة أسبوع",
+  "body": "جرعة الكبار قرص 10 مجم لحد 3 مرات في اليوم، وبين كل جرعة والتانية 8 ساعات. يتاخد قبل الأكل بـ 15–30 دقيقة. NHS بتقول عادة ما يزيدش عن أسبوع، لأن الجرعة العالية أو المدة الطويلة ممكن تعمل اضطراب في ضربات القلب. لو الأعراض مكمّلة يراجع الطبيب.",
+  "source": "NHS — Domperidone",
+  "url": "https://www.nhs.uk/medicines/domperidone/how-and-when-to-take-domperidone"
+ },
+ {
+  "date": "2027-01-19",
+  "category": "safety",
+  "title": "🧠 MHRA: بعض أدوية البروجستيرون وخطر نادر للمينينجيوما",
+  "body": "في ديسمبر 2026 MHRA نبّهت لزيادة بسيطة في خطر المينينجيوما (ورم غالبًا حميد) مع بعض أدوية البروجستيرون، ومنها الديسوجيستريل والإيتونوجيستريل في وسائل منع الحمل، والخطر معاهم ضعيف جدًا. الأدوية دي لسه آمنة لمعظم الستات. ما توقفش من نفسها، وأي صداع جديد أو تغيّر في النظر أو السمع تراجع الطبيب.",
+  "source": "MHRA — Progestogen-containing medicines",
+  "url": "https://www.gov.uk/government/news/statement-on-drug-safety-update-for-progestogen-containing-medicines"
+ },
+ {
+  "date": "2027-01-20",
+  "category": "interaction",
+  "title": "💊 سيمفاستاتين + أملوديبين: 20 مجم حد أقصى",
+  "body": "MHRA بتقول أقصى جرعة سيمفاستاتين مع الأملوديبين أو الديلتيازيم 20 مجم في اليوم، لأن الخطر على العضلات بيزيد. ده مع الأملوديبين 5 أو 10 مجم. لو جالك روشتة فيها سيمفاستاتين 40 مع أملوديبين، راجع الطبيب قبل الصرف، ونبّه المريض يبعد عن الجريب فروت.",
+  "source": "MHRA — Simvastatin with amlodipine",
+  "url": "https://www.gov.uk/drug-safety-update/simvastatin-dose-limitations-with-concomitant-amlodipine-or-diltiazem"
+ },
+ {
+  "date": "2027-01-21",
+  "category": "counselling",
+  "title": "🕐 الأزيثروميسين: قبل الأكل بساعة أو بعده بساعتين",
+  "body": "أقراص وكبسولات الأزيثروميسين تتاخد قبل الأكل بساعة على الأقل أو بعده بساعتين، أما الشراب فمع الأكل أو من غيره. ولو بياخد مضاد حموضة: الأزيثروميسين قبله بساعة أو بعده بساعتين. ويكمّل الكورس حتى لو حس إنه أحسن.",
+  "source": "NHS — Azithromycin",
+  "url": "https://www.nhs.uk/medicines/azithromycin/how-and-when-to-take-azithromycin"
+ },
+ {
+  "date": "2027-01-22",
+  "category": "counselling",
+  "title": "🌬️ بخاخة السالبيوتامول: رجّ كويس ومش أكتر من 4 مرات",
+  "body": "علّم المريض يرجّ البخاخة 4 أو 5 مرات قبل الاستخدام ويقفلها بالغطا دايمًا. الجرعة المعتادة 1 أو 2 بخة وقت اللزوم، وبحد أقصى 4 مرات في 24 ساعة. لو محتاجها أكتر من كده يراجع الطبيب.",
+  "source": "NHS — Salbutamol inhaler",
+  "url": "https://www.nhs.uk/medicines/salbutamol-inhaler/how-and-when-to-use-salbutamol-inhalers/"
  }
 ]
