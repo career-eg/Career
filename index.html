@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<meta charset="UTF-8">
 <!-- 🔒 security basics (v103): no plugins, no <base> hijack, https only, no full URLs to other sites, never inside someone else's frame -->
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -19,7 +20,6 @@
 }catch(e){}})();
 </script>
 <style>html.ck-restore #view-home{display:none !important}</style>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CareerK — مجتمع الصيادلة والصيدليات في مصر</title>
 <meta name="theme-color" content="#0D3B3B">
@@ -12336,7 +12336,7 @@ async function init(){
         if (document.documentElement.classList.contains('ck-restore')){
           try {
             const saved = JSON.parse(localStorage.getItem('careerk_last_view') || 'null');
-            if (saved?.view) go(saved.view, saved.param);
+            if (saved?.view){ go(saved.view, saved.param); state._earlyView = saved.view; }
           } catch(_){}
         }
       }
@@ -12428,7 +12428,13 @@ async function init(){
         // Skip transient/auth pages — those should never be restored on refresh.
         const skipViews = new Set(['login', 'register-pharmacist', 'register-pharmacy', 'forgot-password']);
         if (state.user && saved.view && !skipViews.has(saved.view) && ageMs < 24*60*60*1000){
-          go(saved.view, saved.param);
+          // Already reopened from the cached profile a moment ago: don't draw it a second time
+          // (that second draw was the flash on refresh). Only pages built from the profile redraw.
+          if (state._earlyView === saved.view && state.view === saved.view){
+            if (saved.view === 'profile' || saved.view === 'home') go(saved.view, saved.param);
+          } else {
+            go(saved.view, saved.param);
+          }
           restored = true;
         }
       }
