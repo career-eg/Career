@@ -1,0 +1,102 @@
+# CareerK Android (TWA) — build a new signed app bundle and send it to Google Play.
+# Run it from GitHub → Actions → "Android release" → Run workflow (or Claude runs it).
+# Every run gets a higher version (1.0.<run>, code 100+<run>), which Google counts as an app update.
+# Needs repository secrets (added by T, never written in code):
+#   ANDROID_KEYSTORE_BASE64   signing.keystore from the PWABuilder package, base64
+#   ANDROID_KEY_ALIAS         key alias      (from signing-key-info.txt)
+#   ANDROID_KEYSTORE_PASSWORD store password (from signing-key-info.txt)
+#   ANDROID_KEY_PASSWORD      key password   (from signing-key-info.txt)
+#   PLAY_SERVICE_ACCOUNT_JSON Google Play API service account key (JSON)
+# Without the keystore secrets it does a dry run with a throwaway key (checks the build only, uploads nothing).
+name: Android release
+on:
+  push:
+    branches: [android-ci-test]
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What changed (Arabic, shown to testers)"
+        required: true
+        default: "تحسينات في السرعة والإشعارات وتصليحات من ملاحظات المختبرين"
+      track:
+        description: "Google Play track"
+        required: true
+        default: "alpha"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && '1' || '0' }}
+      NOTES: ${{ github.event.inputs.notes || 'تحسينات في السرعة والإشعارات وتصليحات من ملاحظات المختبرين' }}
+      TRACK: ${{ github.event.inputs.track || 'alpha' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install Bubblewrap
+        run: npm i -g @bubblewrap/cli@1
+      - name: Point Bubblewrap at the runner's JDK and Android SDK
+        run: |
+          mkdir -p ~/.bubblewrap
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_SDK_ROOT\"}" > ~/.bubblewrap/config.json
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Signing key
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cd android
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > android.keystore
+            echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"; echo "real=1" >> "$GITHUB_OUTPUT"
+          else
+            keytool -genkeypair -keystore android.keystore -alias dry -keyalg RSA -keysize 2048 -validity 30 \
+              -storepass dryrun123 -keypass dryrun123 -dname "CN=dry"
+            echo "alias=dry" >> "$GITHUB_OUTPUT"; echo "real=0" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing secrets — dry run only, nothing is uploaded."
+          fi
+      - name: Set version and alias
+        run: |
+          cd android
+          CODE=$((100 + ${{ github.run_number }}))
+          NAME="1.0.${{ github.run_number }}"
+          jq --arg a "${{ steps.key.outputs.alias }}" --argjson c "$CODE" --arg n "$NAME" \
+            '.signingKey.alias=$a | .appVersionCode=$c | .appVersionName=$n' twa-manifest.json > t.json && mv t.json twa-manifest.json
+          echo "Version $NAME ($CODE)"
+      - name: Generate Android project
+        run: cd android && bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+      - name: Build signed bundle
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEYSTORE_PASSWORD || 'dryrun123' }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEY_PASSWORD || 'dryrun123' }}
+        run: cd android && bubblewrap build --skipPwaValidation && ls -la *.aab *.apk
+      - name: Release notes
+        run: |
+          mkdir -p whatsnew
+          printf '%s' "$NOTES" > whatsnew/whatsnew-ar
+          printf '%s' "$NOTES" > whatsnew/whatsnew-en-US
+      - name: Keep the bundle (download from this run's page)
+        if: steps.key.outputs.real == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: careerk-${{ github.run_number }}-aab
+          path: android/app-release-bundle.aab
+          retention-days: 30
+      - name: Send to Google Play
+        if: steps.key.outputs.real == '1' && env.HAS_PLAY == '1'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: net.careerk.app
+          releaseFiles: android/app-release-bundle.aab
+          track: ${{ env.TRACK }}
+          status: completed
+          whatsNewDirectory: whatsnew
+      - name: Clean up the key
+        if: always()
+        run: rm -f android/android.keystore
