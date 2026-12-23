@@ -10,8 +10,6 @@
 # Without the keystore secrets it does a dry run with a throwaway key (checks the build only, uploads nothing).
 name: Android release
 on:
-  push:
-    branches: [android-ci-test]
   workflow_dispatch:
     inputs:
       notes:
