@@ -41,5 +41,43 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "وظائف",
+      "short_name": "وظائف",
+      "url": "/index.html?source=pwa#go-jobs",
+      "icons": [
+        {
+          "src": "/sc-jobs.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "المجتمع",
+      "short_name": "المجتمع",
+      "url": "/index.html?source=pwa#go-community",
+      "icons": [
+        {
+          "src": "/sc-community.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "رسايلي",
+      "short_name": "رسايلي",
+      "url": "/index.html?source=pwa#go-chats",
+      "icons": [
+        {
+          "src": "/sc-chats.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
