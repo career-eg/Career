@@ -17,15 +17,39 @@
   "iconUrl": "https://careerk.net/icon-512.png",
   "maskableIconUrl": "https://careerk.net/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
-  "signingKey": { "path": "./android.keystore", "alias": "REPLACED_IN_CI" },
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "REPLACED_IN_CI"
+  },
   "appVersionName": "1.0.1",
   "appVersionCode": 101,
-  "shortcuts": [],
+  "shortcuts": [
+    {
+      "name": "وظائف",
+      "shortName": "وظائف",
+      "url": "/index.html?source=pwa#go-jobs",
+      "chosenIconUrl": "https://careerk.net/sc-jobs.png"
+    },
+    {
+      "name": "المجتمع",
+      "shortName": "المجتمع",
+      "url": "/index.html?source=pwa#go-community",
+      "chosenIconUrl": "https://careerk.net/sc-community.png"
+    },
+    {
+      "name": "رسايلي",
+      "shortName": "رسايلي",
+      "url": "/index.html?source=pwa#go-chats",
+      "chosenIconUrl": "https://careerk.net/sc-chats.png"
+    }
+  ],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://careerk.net/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
