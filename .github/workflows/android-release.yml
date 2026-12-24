@@ -100,7 +100,7 @@ jobs:
           CODE=$((100 + ${{ github.run_number }}))
           NAME="1.0.${{ github.run_number }}"
           jq --rawfile a .ck_alias --argjson c "$CODE" --arg n "$NAME" \
-            '.signingKey.alias=$a | .appVersionCode=$c | .appVersionName=$n' twa-manifest.json > t.json && mv t.json twa-manifest.json
+            '.signingKey.alias=$a | .appVersionCode=$c | .appVersionName=$n | .startUrl=("/index.html?source=pwa&v="+$n) | .shortcuts=[.shortcuts[]|.url=(.url|sub("#";"&v="+$n+"#"))]' twa-manifest.json > t.json && mv t.json twa-manifest.json
           rm -f .ck_alias
           echo "Version $NAME ($CODE)"
       - name: Generate Android project
