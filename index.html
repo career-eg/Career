@@ -5495,7 +5495,9 @@ html[dir="rtl"] .back-fab-arrow,html[dir="rtl"] .back-fab:hover .back-fab-arrow{
 html.in-app .install-header-btn,html.in-app .install-only{display:none !important}
 @media (display-mode: standalone){.install-header-btn,.install-only{display:none !important}}
 /* inside the Android app: feel like an app, not a website */
-html.in-app .site-footer{display:none !important}
+.app-ver{font:800 12px var(--sans-ar);color:var(--mute);letter-spacing:.2px}
+html.in-app .site-foot-main{display:none !important}
+html:not(.in-app) .app-ver{display:none !important}
 html.in-app,html.in-app body{overscroll-behavior-y:contain}
 @media (max-width:899px){
   .site-header{padding:6px 10px}
@@ -7437,7 +7439,8 @@ html[dir="ltr"] #chatSendBtn{transform:none}
 </nav>
 
 <footer class="site-footer">
-  <div>© <span id="footYear"></span> · <b>CareerK</b> — <span data-i18n="footer_tagline">Where pharmacies and pharmacists meet.</span></div>
+  <div class="app-ver" id="appVer" hidden></div>
+  <div class="site-foot-main">© <span id="footYear"></span> · <b>CareerK</b> — <span data-i18n="footer_tagline">Where pharmacies and pharmacists meet.</span></div>
 </footer>
 
 </div>
@@ -12298,6 +12301,13 @@ async function removeMyPhoto(){
 
 async function init(){
   $('footYear').textContent = new Date().getFullYear();
+  // App version: the Play build opens the site with ?v=1.0.N — remember it and show it at the bottom
+  try {
+    const v = new URLSearchParams(location.search).get('v');
+    if (v && /^[0-9.]{3,12}$/.test(v)) localStorage.setItem('ck_app_version', v);
+    const av = localStorage.getItem('ck_app_version');
+    if (av && $('appVer')) { $('appVer').textContent = 'CareerK · إصدار ' + av; $('appVer').hidden = false; }
+  } catch(_){}
   applyLang();
   loadTeam();
   bindShiftChips('#rs_shifts');
