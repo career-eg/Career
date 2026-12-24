@@ -10,12 +10,15 @@
 # Without the keystore secrets it does a dry run with a throwaway key (checks the build only, uploads nothing).
 name: Android release
 on:
+  # Every day at 03:00 Cairo: if the site changed in the last 24 hours, ship a new app version by itself.
+  schedule:
+    - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
       notes:
-        description: "What changed (Arabic, shown to testers)"
-        required: true
-        default: "تحسينات في السرعة والإشعارات وتصليحات من ملاحظات المختبرين"
+        description: "What changed (Arabic, shown to testers). Empty = android/whatsnew-ar.txt"
+        required: false
+        default: ""
       track:
         description: "Google Play track"
         required: true
@@ -23,11 +26,35 @@ on:
 permissions:
   contents: read
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.c.outputs.go }}
+      notes: ${{ steps.c.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 50 }
+      - id: c
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else
+            CH=$(git log --since="25 hours ago" --format=%h -- . ':!android' ':!.github' ':!*.sql' ':!tests' | wc -l)
+            echo "site commits in the last day: $CH"
+            [ "$CH" -gt 0 ] && echo "go=true" >> "$GITHUB_OUTPUT" || echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+          # Release notes: android/whatsnew-ar.txt if it was updated in the last day, else a general line.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -n "$(git log --since='25 hours ago' --format=%h -- android/whatsnew-ar.txt)" ]; then
+            N=$(head -c 480 android/whatsnew-ar.txt | tr '\n' ' ')
+          else
+            N="تحسينات جديدة في التطبيق وتصليحات من ملاحظاتكم"
+          fi
+          echo "notes=$N" >> "$GITHUB_OUTPUT"
   build:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     env:
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && '1' || '0' }}
-      NOTES: ${{ github.event.inputs.notes || 'تحسينات في السرعة والإشعارات وتصليحات من ملاحظات المختبرين' }}
+      NOTES: ${{ github.event.inputs.notes || needs.check.outputs.notes }}
       TRACK: ${{ github.event.inputs.track || 'alpha' }}
     steps:
       - uses: actions/checkout@v4
