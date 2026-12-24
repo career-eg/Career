@@ -120,6 +120,9 @@ jobs:
           echo "store password length ${#BUBBLEWRAP_KEYSTORE_PASSWORD}, key password length ${#BUBBLEWRAP_KEY_PASSWORD}"
           if ! OUT=$(keytool -list -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" 2>&1); then
             echo "$OUT" | grep -o 'Invalid keystore format\|password was incorrect\|tampered' | head -1
+            for c in "ANDROID_KEY_PASSWORD:$BUBBLEWRAP_KEY_PASSWORD" "ANDROID_KEY_ALIAS:$AL"; do
+              keytool -list -keystore android.keystore -storepass "${c#*:}" > /dev/null 2>&1 && echo "The key opens with the value in ${c%%:*}"
+            done
             echo "::error::ANDROID_KEYSTORE_PASSWORD doesn't open the key (or ANDROID_KEYSTORE_BASE64 is wrong)"; exit 1
           fi
           echo "Store password: OK. Entries in key: $(echo "$OUT" | grep -c PrivateKeyEntry)"
