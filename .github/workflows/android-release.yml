@@ -81,30 +81,42 @@ jobs:
           ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           cd android
+          trim() { printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | head -n 1; }
           if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > android.keystore
-            echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"; echo "real=1" >> "$GITHUB_OUTPUT"
+            printf '%s' "$KS" | tr -d ' \r\n\t' | base64 -d > android.keystore
+            A="$(trim "$ALIAS")"
+            echo "real=1" >> "$GITHUB_OUTPUT"
           else
             keytool -genkeypair -keystore android.keystore -alias dry -keyalg RSA -keysize 2048 -validity 30 \
               -storepass dryrun123 -keypass dryrun123 -dname "CN=dry"
-            echo "alias=dry" >> "$GITHUB_OUTPUT"; echo "real=0" >> "$GITHUB_OUTPUT"
+            A=dry
+            echo "real=0" >> "$GITHUB_OUTPUT"
             echo "::warning::No signing secrets — dry run only, nothing is uploaded."
           fi
+          printf '%s' "$A" > .ck_alias
       - name: Set version and alias
         run: |
           cd android
           CODE=$((100 + ${{ github.run_number }}))
           NAME="1.0.${{ github.run_number }}"
-          jq --arg a "${{ steps.key.outputs.alias }}" --argjson c "$CODE" --arg n "$NAME" \
+          jq --rawfile a .ck_alias --argjson c "$CODE" --arg n "$NAME" \
             '.signingKey.alias=$a | .appVersionCode=$c | .appVersionName=$n' twa-manifest.json > t.json && mv t.json twa-manifest.json
+          rm -f .ck_alias
           echo "Version $NAME ($CODE)"
       - name: Generate Android project
         run: cd android && bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
       - name: Build signed bundle
         env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEYSTORE_PASSWORD || 'dryrun123' }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEY_PASSWORD || 'dryrun123' }}
-        run: cd android && bubblewrap build --skipPwaValidation && ls -la *.aab *.apk
+          SP: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEYSTORE_PASSWORD || 'dryrun123' }}
+          KP: ${{ steps.key.outputs.real == '1' && secrets.ANDROID_KEY_PASSWORD || 'dryrun123' }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | head -n 1; }
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$(trim "$SP")"
+          export BUBBLEWRAP_KEY_PASSWORD="$(trim "$KP")"
+          cd android
+          keytool -list -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -alias "$(jq -r .signingKey.alias twa-manifest.json)" > /dev/null \
+            && echo "Key and passwords check out" || { echo "::error::Keystore password or alias doesn't match the key"; exit 1; }
+          bubblewrap build --skipPwaValidation && ls -la *.aab *.apk
       - name: Release notes
         run: |
           mkdir -p whatsnew
