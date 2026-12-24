@@ -114,8 +114,18 @@ jobs:
           export BUBBLEWRAP_KEYSTORE_PASSWORD="$(trim "$SP")"
           export BUBBLEWRAP_KEY_PASSWORD="$(trim "$KP")"
           cd android
-          keytool -list -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -alias "$(jq -r .signingKey.alias twa-manifest.json)" > /dev/null \
-            && echo "Key and passwords check out" || { echo "::error::Keystore password or alias doesn't match the key"; exit 1; }
+          AL="$(jq -r .signingKey.alias twa-manifest.json)"
+          echo "keystore file: $(wc -c < android.keystore) bytes, type: $(file -b android.keystore | cut -c1-40)"
+          echo "alias length ${#AL}, starts with 'Key': $(case "$AL" in Key*|key*) echo yes;; *) echo no;; esac)"
+          echo "store password length ${#BUBBLEWRAP_KEYSTORE_PASSWORD}, key password length ${#BUBBLEWRAP_KEY_PASSWORD}"
+          if ! OUT=$(keytool -list -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" 2>&1); then
+            echo "$OUT" | grep -o 'Invalid keystore format\|password was incorrect\|tampered' | head -1
+            echo "::error::ANDROID_KEYSTORE_PASSWORD doesn't open the key (or ANDROID_KEYSTORE_BASE64 is wrong)"; exit 1
+          fi
+          echo "Store password: OK. Entries in key: $(echo "$OUT" | grep -c PrivateKeyEntry)"
+          keytool -list -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -alias "$AL" > /dev/null 2>&1 \
+            || { echo "::error::ANDROID_KEY_ALIAS isn't the alias inside the key"; exit 1; }
+          echo "Alias: OK"
           bubblewrap build --skipPwaValidation && ls -la *.aab *.apk
       - name: Release notes
         run: |
