@@ -5201,6 +5201,8 @@ body.auth-state-verified #homeRoleCta{display:none}
 .pick.has-file .pick-go{background:#fff;color:var(--sea-deep);border:1px solid var(--line)}
 .ver-side{margin-top:10px}
 .ver-side[hidden]{display:none}
+.id-prof-note{background:#fff7e6;border:1px solid #f0d99a;color:#8a5a00;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;font-weight:600;margin-bottom:8px}
+.id-prof-note b{font-weight:800}
 .ver-side-label{font:900 13px var(--sans-ar);color:var(--ink-2);margin:0 2px 6px}
 .ver-side-label small{font-weight:700;color:var(--mute)}
 .opt-tag{font:700 11px var(--sans-ar);color:var(--mute);background:var(--sand-2,#F4EFE6);border-radius:999px;padding:2px 8px;margin-inline-start:4px}
@@ -6897,7 +6899,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
                 <input type="radio" name="rs_ver_type" value="national_id">
                 <span class="verification-option-emoji">🆔</span>
                 <span class="verification-option-title">بطاقة شخصية</span>
-                <span class="verification-option-desc">لو مثبت فيها المهنة (صيدلي)</span>
+                <span class="verification-option-desc">لازم تكون المهنة «صيدلي» مكتوبة فيها</span>
               </label>
             </div>
             <div class="ver-side" id="rs_ver_front_wrap">
@@ -6905,7 +6907,8 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <input type="file" class="avatar-file-input" id="rs_verification_file" accept="image/png,image/jpeg,image/webp" data-pick-label="📄 اختار صورة">
             </div>
             <div class="ver-side" id="rs_ver_back_wrap" hidden>
-              <div class="ver-side-label">ضهر البطاقة <small>(اللي مكتوب فيه المهنة)</small></div>
+              <div class="id-prof-note">⚠️ <b>لازم المهنة «صيدلي» تكون مكتوبة في البطاقة.</b> ارفع صورة <b>الوش</b> وصورة <b>الضهر</b> الاتنين، والضهر ده اللي فيه المهنة. لو المهنة مش مكتوبة في بطاقتك، اختار كارنيه النقابة أو الكلية بدلها.</div>
+              <div class="ver-side-label">ضهر البطاقة <small>(لازم يكون مكتوب فيه المهنة «صيدلي»)</small></div>
               <input type="file" class="avatar-file-input" id="rs_verification_back" accept="image/png,image/jpeg,image/webp" data-pick-label="📄 اختار صورة الضهر">
             </div>
             <div class="form-hint">صورة واضحة من الموبايل. بعد ما الإدارة توافق (عادةً خلال 24 ساعة) بتاخد علامة ✅ موثّق.</div>
@@ -8703,7 +8706,7 @@ async function submitVerificationRequest(){
   if (!state.user || state.profile?.role !== 'pharmacist') return toast('سجل دخول كصيدلي الأول', 'error');
   let file = $('ep_verify_file')?.files?.[0] || null;
   const back = $('ep_verify_back')?.files?.[0] || null;
-  if (!file && back) return toast('ارفع صورة وش البطاقة كمان', 'error');
+  if (!file && back) return toast('ارفع صورة وش البطاقة كمان، الوش والضهر الاتنين لازم', 'error');
   if (!file) return toast('اختار صورة الكارنيه الأول', 'error');
   if (back) file = await combineIdSides(file, back);
   const btn = $('verifyRequestBtn');
@@ -9428,11 +9431,11 @@ async function submitRegisterPharmacist(e){
     let verificationFile = $('rs_verification_file')?.files?.[0] || null;
     const verificationBack = verificationType === 'national_id' ? ($('rs_verification_back')?.files?.[0] || null) : null;
     if (verificationType === 'national_id' && (verificationFile || verificationBack) && !(verificationFile && verificationBack)){
-      throw new Error('للبطاقة الشخصية ارفع الصورتين: الوش والضهر (اللي فيه المهنة) — أو سيب الاتنين فاضيين ووثّق بعدين.');
+      throw new Error('للبطاقة الشخصية لازم الصورتين: الوش والضهر، والمهنة «صيدلي» لازم تكون مكتوبة فيها. أو سيب الاتنين فاضيين ووثّق بعدين.');
     }
     if (verificationFile){
       const okTypes = ['image/jpeg','image/png','image/webp'];
-      if (!okTypes.includes(verificationFile.type) || (verificationBack && !okTypes.includes(verificationBack.type))) throw new Error('صورة الإثبات لازم تكون JPG أو PNG أو WEBP.');
+      if (!okTypes.includes(verificationFile.type) || (verificationBack && !okTypes.includes(verificationBack.type))) throw new Error('صورة الإثبات مش مفهومة. صوّرها تاني بكاميرا الموبايل وارفعها.');
       if (verificationBack) verificationFile = await combineIdSides(verificationFile, verificationBack);
     }
 
@@ -12066,7 +12069,8 @@ function renderProfileEditForm(container){
               <div class="form-group" style="margin-top:12px">
                 <label class="form-label">📄 صورة/مستند إضافي</label>
                 <input type="file" class="avatar-file-input" id="ep_verify_file" accept="image/png,image/jpeg,image/webp" data-pick-label="📄 الكارنيه / وش البطاقة">
-                <div class="ver-side-label" style="margin-top:10px">ضهر البطاقة <small>(لو بتوثّق بالبطاقة الشخصية — اللي فيه المهنة)</small></div>
+                <div class="id-prof-note" style="margin-top:10px">⚠️ <b>لو هتوثّق بالبطاقة الشخصية:</b> ارفع الوش في الخانة اللي فوق والضهر هنا، والاتنين لازم. والمهنة «صيدلي» لازم تكون مكتوبة في البطاقة، ولو مش مكتوبة ارفع كارنيه النقابة أو الكلية.</div>
+                <div class="ver-side-label" style="margin-top:8px">ضهر البطاقة <small>(لازم يكون مكتوب فيه المهنة «صيدلي»)</small></div>
                 <input type="file" class="avatar-file-input" id="ep_verify_back" accept="image/png,image/jpeg,image/webp" data-pick-label="📄 ضهر البطاقة (اختياري)">
                 <div class="form-hint">صور واضحة من الموبايل. الصور القديمة ما بتتحذفش، والإدارة بس هي اللي بتشوفها.</div>
               </div>
