@@ -189,8 +189,21 @@ function esc(s){ return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;
 function fmt(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
 function hhmm(t){ try { return new Date(t).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); } catch(_) { return ''; } }
 
+// T 26/12 22:44: anyone can try 10 messages without an account. A guest is a random secret kept on this device.
+function guestSecret(){
+  let g = ''; try { g = localStorage.getItem('ck_rx_guest') || ''; } catch(_){}
+  if (!/^[a-f0-9]{64}$/.test(g)){
+    const a = new Uint8Array(32); crypto.getRandomValues(a);
+    g = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('ck_rx_guest', g); } catch(_){}
+  }
+  return g;
+}
+// after signing up / logging in from here, the main site brings the member straight back to the assistant
+function goSite(hash){ try { sessionStorage.setItem('ck_next', 'rx'); } catch(_){} location.href = './index.html' + (hash || ''); }
 let call = async function(action, data){
-  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...(data || {}) }) });
+  const who = token ? { token } : { guest_secret: guestSecret() };
+  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...who, ...(data || {}) }) });
   let j = {}; try { j = await r.json(); } catch(_) {}
   return { ok: r.ok, status: r.status, ...j };
 };
@@ -211,28 +224,38 @@ function renderQuota(){
   const q = $('quota'), n = $('openNote');
   if (st.unlimited){ q.classList.add('hidden'); n.classList.add('hidden'); hideUpsell(); return; }
   if (!st.free){
-    // verified: 50 questions, renewed 5 hours after the last one; counter only near the end
+    // (old rule for verified members, kept in case a limit comes back)
     n.classList.add('hidden');
     if (st.left <= 10){ q.classList.remove('hidden'); q.innerHTML = 'فاضلك <b>' + st.left + '</b> من ' + st.limit; } else q.classList.add('hidden');
     if (st.left <= 0) showWait(); else hideUpsell();
     return;
   }
   q.classList.remove('hidden');
-  q.innerHTML = st.free ? 'فاضلك <b>' + st.left + '</b> من ' + st.limit + ' مجانًا' : 'فاضلك <b>' + st.left + '</b> من ' + st.limit;
-  if (st.free && st.left > 0){
-    n.innerHTML = '🎁 معاك <b>' + st.limit + ' أسئلة أو روشتات مجانًا</b>. وثّق حسابك والمساعد يفضل مفتوح لك على طول ومن غير حد. <a href="./index.html" class="note-link">وثّق حسابي</a>';
+  q.innerHTML = 'فاضلك <b>' + st.left + '</b> من ' + st.limit + ' رسالة';
+  if (st.left > 0){
+    n.innerHTML = st.guest
+      ? '🎁 جرّب <b>' + st.limit + ' رسائل مجانًا</b> من غير حساب. سجّل حساب على كريرك ووثّقه بإثبات مزاولة المهنة، والمساعد يتفتح لك <b>من غير حد</b>. <a href="#" class="note-link" onclick="event.preventDefault();goSite(\'#register\')">سجّل حساب</a>'
+      : '🎁 معاك <b>' + st.limit + ' رسالة</b>. وثّق حسابك بإثبات مزاولة المهنة، والمساعد يتفتح لك <b>من غير حد</b>. <a href="#" class="note-link" onclick="event.preventDefault();goSite(\'\')">وثّق حسابي</a>';
     n.classList.remove('hidden');
   } else n.classList.add('hidden');
-  if (st.free && st.left <= 0) showUpsell(); else hideUpsell();
+  if (st.left <= 0) showUpsell(); else hideUpsell();
 }
-// after the free questions: keep the conversation, put the verify card where the typing box was
+// messages used up: keep the conversation, put the right card where the typing box was
 function showUpsell(){
   $('composer').classList.add('hidden');
   let u = $('upsell');
-  if (!u){
-    u = document.createElement('div'); u.id = 'upsell'; u.className = 'upsell';
-    u.innerHTML = '<div class="up-ic">⭐</div><h3>خلصت أسئلتك المجانية</h3><p>المساعد الطبي AI قرالك روشتات وجاوبك على أسئلة. وثّق حسابك على كريرك، والمساعد يتفتح لك <b>على طول ومن غير حد</b>.</p><a class="btn" href="./index.html">وثّق حسابي دلوقتي</a><small>التوثيق بياخد دقيقة: صورة كارنيه النقابة أو الكلية، والمراجعة خلال 24 ساعة.</small>';
-    document.body.appendChild(u);
+  if (!u){ u = document.createElement('div'); u.id = 'upsell'; u.className = 'upsell'; document.body.appendChild(u); }
+  if (st && st.guest){
+    u.innerHTML = '<div class="up-ic">⭐</div><h3>خلصت الـ ' + (st.limit || 10) + ' رسائل المجانية</h3>'
+      + '<p>سجّل حساب على كريرك علشان تكمّل:</p>'
+      + '<p style="text-align:right;margin:6px 0">✅ لو رفعت <b>إثبات مزاولة المهنة</b> (كارنيه النقابة) المساعد يتفتح لك <b>من غير حد</b>.<br>📝 ولو سجّلت من غير توثيق هتاخد <b>20 رسالة</b>.</p>'
+      + '<a class="btn" href="#" onclick="event.preventDefault();goSite(\'#register\')">سجّل حساب في دقيقة</a>'
+      + '<small><a href="#" onclick="event.preventDefault();goSite(\'#login\')" style="color:inherit;font-weight:800">عندي حساب — دخول</a></small>';
+  } else {
+    u.innerHTML = '<div class="up-ic">🔒</div><h3>خلصت الـ ' + (st && st.limit || 20) + ' رسالة</h3>'
+      + '<p>المساعد الطبي <b>مخصص للصيادلة بس</b>. وثّق حسابك وارفع إثبات مزاولة المهنة، والمساعد يتفتح لك <b>من غير حد</b>.</p>'
+      + '<a class="btn" href="#" onclick="event.preventDefault();goSite(\'\')">وثّق حسابي دلوقتي</a>'
+      + '<small>التوثيق بياخد دقيقة: صورة كارنيه النقابة وش وضهر، والمراجعة خلال 24 ساعة.</small>';
   }
   u.classList.remove('hidden');
 }
@@ -378,7 +401,7 @@ function scrollEnd(){ const w = $('wrap'); w.scrollTop = w.scrollHeight; }
 
 async function load(){
   const r = await call('messages', { after: lastId });
-  if (r.status === 401) return showBlock('login');
+  if (r.status === 401){ if (token){ token = null; return schedule(); } return showBlock('login'); }
   if (r.status === 403) return showBlock(r.error);
   if (!r.ok) return schedule();
   const had = lastId;
@@ -457,13 +480,13 @@ async function send(){
   if (busy) return;
   const text = ta.value.trim();
   if (!text && !picks.length) return toast('صوّر الروشتة أو اكتب سؤالك');
-  if (st && st.left <= 0){ if (st.free) return showUpsell(); return showWait(); }
+  if (st && !st.unlimited && st.left <= 0){ if (st.free) return showUpsell(); return showWait(); }
   busy = true; $('sendBtn').disabled = true;
   try {
     let paths = [];
     if (picks.length){
       const u = await call('upload', { count: picks.length });
-      if (!u.ok){ if (u.error === 'verify_needed' || u.error === 'limit'){ st = { ...st, ...u, left: 0 }; renderQuota(); return; } throw new Error(u.error || 'upload'); }
+      if (!u.ok){ if (u.error === 'verify_needed' || u.error === 'account_needed' || u.error === 'limit'){ st = { ...st, ...u, left: 0 }; renderQuota(); return; } throw new Error(u.error || 'upload'); }
       for (let i = 0; i < picks.length; i++){
         const r = await fetch(u.uploads[i].url, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: picks[i].blob });
         if (!r.ok) throw new Error('put');
@@ -517,8 +540,8 @@ call = async function(action, data){
   const ses = await getLogin();
   token = ses?.access_token || null;
   uid = ses?.user?.id || null;
-  if (!token) return showBlock('login');
-  sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) token = s.access_token; if (!s){ cacheClear(); showBlock('login'); } });
+  // no account on this device: guest mode (10 messages)
+  sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) token = s.access_token; else if (token && !s){ token = null; cacheClear(); location.reload(); } });
   // 1) the last screen of this tab, right away (locked until the server answers)
   const c = cacheLoad();
   if (c){
@@ -533,6 +556,7 @@ call = async function(action, data){
     const s2 = await call('status');
     r = s2.ok && s2.allowed ? { ...(await call('messages', { after: 0 })), status: s2, ok: true } : { ...s2, status: s2 };
   }
+  if ((r.status === 401 || (r.status && r.status.status === 401)) && token){ token = null; r = await call('init'); }   // login expired: carry on as a guest
   if (r.status === 401 || (r.status && r.status.status === 401)) return showBlock('login');
   const sst = r.status && typeof r.status === 'object' ? r.status : (typeof r.allowed === 'boolean' ? r : null);
   if (!r.ok || !sst){ if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
