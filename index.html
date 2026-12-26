@@ -5910,6 +5910,38 @@ html[dir="ltr"] #chatSendBtn{transform:none}
   #view-chat .chat-form{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 }
 </style>
+<style>
+/* ===== Home 26/12: medical assistant featured card + smaller hero on phones ===== */
+.hub-rx{position:relative;display:flex;align-items:center;gap:12px;text-decoration:none;border-radius:22px;padding:14px 14px 14px 12px;margin-bottom:10px;
+  background:linear-gradient(120deg,#062F30 0%,#0f4a49 55%,#FF6B00 140%);box-shadow:0 10px 26px rgba(6,47,48,.25);overflow:hidden}
+.hub-rx::after{content:"";position:absolute;inset:0;opacity:.07;pointer-events:none;background-image:radial-gradient(circle at 2px 2px,#fff 1.5px,transparent 2px);background-size:20px 20px}
+.hub-rx>*{position:relative;z-index:1}
+.hub-rx .tile-share{position:absolute;top:8px;left:8px;z-index:2}
+.hub-rx-ic{flex:0 0 54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:rgba(255,255,255,.14);animation:hubRxPulse 2.4s ease-in-out infinite}
+@keyframes hubRxPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,0,.55)}60%{box-shadow:0 0 0 10px rgba(255,138,0,0)}}
+.hub-rx-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hub-rx-txt em{font:900 10.5px var(--sans-ar);font-style:normal;color:#062F30;background:#FFB46B;border-radius:999px;padding:2px 8px;align-self:flex-start}
+.hub-rx-txt b{font:900 18px var(--sans-ar);color:#fff;line-height:1.2}
+.hub-rx-txt small{font:700 12px var(--sans-ar);color:#d6ebe5;line-height:1.45}
+.hub-rx-go{flex:0 0 auto;align-self:flex-end;background:#FF6B00;color:#fff;font:900 13px var(--sans-ar);border-radius:999px;padding:8px 12px;box-shadow:0 6px 14px rgba(255,107,0,.4);white-space:nowrap}
+.hub-rx:active{transform:scale(.98)}
+@media (max-width:899px){
+  .hub-hero{padding:14px 14px 12px;border-radius:22px}
+  .hub-hello{font-size:12.5px;margin-bottom:2px}
+  .hub-title{font-size:21px !important;line-height:1.25;margin:0 0 10px}
+  .hub-seg{margin-bottom:8px;border-radius:14px}
+  .hub-seg button{padding:8px 4px;font-size:12.5px}
+  .hub-search{border-radius:15px;padding:4px}
+  .hub-search input{padding:7px 2px;font-size:14px}
+  .hub-search button{padding:8px 14px;font-size:14px;border-radius:12px}
+  .hub-govs{padding-top:8px}
+  .hub-govs button{padding:5px 11px;font-size:12px}
+  .hub-stats{margin-top:10px;gap:6px}
+  .hub-stats button{padding:7px 4px;border-radius:13px}
+  .hub-stats b{font-size:18px}
+  .hub-stats span{font-size:10.5px}
+}
+</style>
 <script src="./tool-share.js" defer></script>
 </head>
 <body>
@@ -5989,13 +6021,18 @@ html[dir="ltr"] #chatSendBtn{transform:none}
 
       <div class="hub-sec">
         <div class="hub-sec-head"><h2>خدمات كاريراك</h2></div>
+        <a class="hub-rx" href="./rx-assistant.html" data-share-tool="rx">
+          <span class="tile-share" role="button" aria-label="شارك الأداة" onclick="event.preventDefault();event.stopPropagation();ckShareTool('rx')">↗</span>
+          <span class="hub-rx-ic">🤖</span>
+          <span class="hub-rx-txt"><em>جديد · AI</em><b>المساعد الطبي</b><small>صوّر أي روشتة مش مقروءة وهيقراهالك سطر سطر، أو اسأله أي سؤال طبي</small></span>
+          <span class="hub-rx-go">📷 جرّبه</span>
+        </a>
         <div class="hub-grid">
           <button type="button" class="hub-tile t-orange" onclick="startNewJob()"><span class="hub-tile-ic">📢</span><b>انشر وظيفة</b><small>والصيادلة يكلموك</small></button>
           <button type="button" class="hub-tile t-teal" onclick="go('pharmacists')"><span class="hub-tile-ic">🧑‍⚕️</span><b>صيادلة متاحين</b><small>واتساب مباشر</small></button>
           <a class="hub-tile t-mint" href="./cv-builder.html" data-share-tool="cv"><span class="tile-share" role="button" aria-label="شارك الأداة" onclick="event.preventDefault();event.stopPropagation();ckShareTool('cv')">↗</span><span class="hub-tile-ic">📄</span><b>اعمل CV</b><small>احترافي في دقايق</small></a>
           <button type="button" class="hub-tile t-sand" onclick="go('pharmacy-sales')"><span class="hub-tile-ic">🏪</span><b>صيدليات للبيع</b><small>أو للإيجار</small></button>
           <button type="button" class="hub-tile t-sand" data-feature="swaps" onclick="go('medicine-swaps')"><span class="hub-tile-ic">🔄</span><b>تبادل أدوية</b><small>بين الصيدليات</small></button>
-          <a class="hub-tile t-teal" href="./rx-assistant.html" data-share-tool="rx"><span class="tile-share" role="button" aria-label="شارك الأداة" onclick="event.preventDefault();event.stopPropagation();ckShareTool('rx')">↗</span><span class="hub-tile-ic">🤖</span><b>المساعد الطبي AI</b><small>روشتات وأسئلة طبية</small></a>
           <a class="hub-tile t-mint" href="./nutrition-tools.html" data-share-tool="nutrition"><span class="tile-share" role="button" aria-label="شارك الأداة" onclick="event.preventDefault();event.stopPropagation();ckShareTool('nutrition')">↗</span><span class="hub-tile-ic">🥗</span><b>حاسبة التغذية</b><small>لعملاء صيدليتك</small></a>
         </div>
       </div>
