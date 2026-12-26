@@ -33,6 +33,17 @@ button{font:inherit;cursor:pointer}
 .intro .ic{width:52px;height:52px;border-radius:16px;background:var(--sea);color:#fff;display:grid;place-items:center;font-size:26px;margin-bottom:10px}
 .intro h2{margin:0 0 6px;font-size:19px;font-weight:900;color:var(--sea)}
 .intro ul{margin:6px 0 10px;padding-inline-start:20px;font-weight:600;color:var(--ink2);font-size:14.5px}
+.top h1 .ai{display:inline-block;background:var(--terra);color:#fff;font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px;vertical-align:middle;letter-spacing:.5px}
+.intro p{margin:0;color:var(--ink2);font-weight:600;font-size:15px}
+.fbrow{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);align-items:center;flex-wrap:wrap}
+.fbb{border:1px solid var(--line);background:var(--sand);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;color:var(--ink2)}
+.fbb.on{background:var(--sea);color:#fff;border-color:var(--sea)}
+.fbb.down.on{background:var(--danger);border-color:var(--danger)}
+.fbthanks{font-size:12px;color:var(--ok);font-weight:800}
+.corr{margin-top:8px;display:flex;gap:6px}
+.corr input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font:600 14px Tajawal,sans-serif;min-width:0}
+.corr button{border:0;background:var(--terra);color:#fff;border-radius:12px;padding:8px 12px;font-weight:800}
+.me .bub .tag{display:inline-block;font-size:11.5px;font-weight:900;background:rgba(255,255,255,.18);border-radius:6px;padding:1px 6px;margin-bottom:4px}
 .intro .fine{font-size:12.5px;color:var(--mute);font-weight:600;border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
 .msg{display:flex;margin:10px 0}
 .msg.me{justify-content:flex-start}
@@ -76,21 +87,17 @@ textarea:focus{border-color:var(--sea)}
 <body>
 <header class="top">
   <button class="back" onclick="goBack()" aria-label="رجوع">→</button>
-  <div><h1>🩺 المساعد الطبي</h1><small>روشتة مش مقروءة أو سؤال طبي؟ الرد في دقايق</small></div>
+  <div><h1>🩺 المساعد الطبي <span class="ai">AI</span></h1><small>مساعد ذكي متدرب على المراجع الطبية والروشتات</small></div>
   <div class="quota hidden" id="quota"></div>
 </header>
 
 <main class="wrap" id="wrap">
   <div class="note hidden" id="openNote"></div>
   <div class="intro" id="intro">
-    <div class="ic">🩺</div>
-    <h2>اسأل في أي حاجة طبية في شغلك يا دكتور</h2>
-    <ul>
-      <li>روشتة مش عارف تقراها؟ صوّرها، والرد هيوصلك سطر سطر.</li>
-      <li>عميل جاي بشكوى؟ اكتب الأعراض وسنه، وهتاخد اقتراح علاج OTC.</li>
-      <li>سؤال عن دوا، جرعة، تداخل، أو بديل بنفس المادة الفعالة؟ اسأل.</li>
-    </ul>
-    <div class="fine">الرد مساعدة من زميل، ومش بديل عن رأي الطبيب أو حكمك كصيدلي. لو حاجة مش واضحة اتأكد من الدكتور قبل ما تصرف.<br>صور الروشتات بتتمسح لوحدها بعد 7 أيام.</div>
+    <div class="ic">🤖</div>
+    <h2>أداة AI للصيادلة</h2>
+    <p>متدربة على المراجع الطبية، والروشتات المصرية، وشغل الصيدلة. صوّر روشتة أو اكتب سؤالك، والرد بيوصلك في دقايق.</p>
+    <div class="fine">بتتعلم منكم: قيّم كل رد 👍 👎، ولو فيه غلط دوس «صحّح».</div>
   </div>
   <div id="list"></div>
   <div class="typing hidden" id="typing"><div class="bub"><span class="dots"><i></i><i></i><i></i></span> بيقرا ويكتب الرد…</div></div>
@@ -161,7 +168,9 @@ function addMsg(m){
   const el = document.createElement('div');
   el.className = 'msg ' + (m.role === 'user' ? 'me' : 'bot');
   const imgs = (m.images || []).length ? '<div class="imgs">' + m.images.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="روشتة" loading="lazy"></a>').join('') + '</div>' : '';
-  el.innerHTML = '<div class="bub">' + (m.role === 'user' ? '' : '<div class="who">🩺 المساعد الطبي</div>') + imgs + (m.body ? fmt(m.body) : (imgs ? '' : '')) + '<div class="time">' + hhmm(m.created_at) + '</div></div>';
+  const tag = m.role === 'user' && m.kind === 'correction' ? '<div class="tag">✏️ تصحيح</div><br>' : '';
+  const fbrow = m.role === 'assistant' ? '<div class="fbrow" data-id="' + m.id + '"><button class="fbb up' + (m.fb === 'up' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'up\',this)">👍 مفيد</button><button class="fbb down' + (m.fb === 'down' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'down\',this)">👎</button><button class="fbb" onclick="openCorr(' + m.id + ',this)">✏️ صحّح</button></div>' : '';
+  el.innerHTML = '<div class="bub">' + (m.role === 'user' ? '' : '<div class="who">🤖 المساعد الطبي · AI</div>') + tag + imgs + (m.body ? fmt(m.body) : '') + fbrow + '<div class="time">' + hhmm(m.created_at) + '</div></div>';
   $('list').appendChild(el);
 }
 function scrollEnd(){ const w = $('wrap'); w.scrollTop = w.scrollHeight; }
@@ -184,6 +193,32 @@ function schedule(){
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token) load(); });
 
+async function rate(id, fb, btn){
+  const row = btn.parentElement; const cur = btn.classList.contains('on');
+  const next = cur ? null : fb;
+  row.querySelectorAll('.up,.down').forEach((b) => b.classList.remove('on'));
+  if (next) btn.classList.add('on');
+  const r = await call('feedback', { id, fb: next });
+  if (!r.ok) return toast('ما اتسجلش، جرّب تاني');
+  if (next === 'down' && !row.parentElement.querySelector('.corr')) openCorr(id, btn);
+  else if (next === 'up'){ let t = row.querySelector('.fbthanks'); if (!t){ t = document.createElement('span'); t.className = 'fbthanks'; row.appendChild(t); } t.textContent = 'شكرًا! بيتعلم منها ✓'; }
+}
+function openCorr(id, btn){
+  const bub = btn.closest('.bub'); if (bub.querySelector('.corr')) return bub.querySelector('.corr input').focus();
+  const d = document.createElement('div'); d.className = 'corr';
+  d.innerHTML = '<input maxlength="800" placeholder="إيه الصح؟ مثلًا: السطر التاني Augmentin 1g مش Amoxil"><button>ابعت</button>';
+  d.querySelector('button').onclick = () => sendCorr(id, d);
+  d.querySelector('input').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); sendCorr(id, d); } });
+  bub.insertBefore(d, bub.querySelector('.time')); d.querySelector('input').focus();
+}
+async function sendCorr(id, d){
+  const v = d.querySelector('input').value.trim(); if (v.length < 2) return toast('اكتب التصحيح');
+  d.querySelector('button').disabled = true;
+  const r = await call('correct', { reply_to: id, text: v });
+  if (!r.ok){ d.querySelector('button').disabled = false; return toast(r.error === 'limit' ? 'كفاية تصحيحات النهارده، شكرًا يا دكتور' : 'ما اتبعتش، جرّب تاني'); }
+  const row = d.parentElement.querySelector('.fbrow'); if (row){ row.querySelectorAll('.up,.down').forEach((b) => b.classList.remove('on')); row.querySelector('.down').classList.add('on'); }
+  d.remove(); toast('شكرًا يا دكتور، هيراجعها ويتعلم منها'); waiting = true; load();
+}
 function pick(cam){ if (picks.length >= 4) return toast('أقصى حاجة 4 صور في الرسالة'); (cam ? $('fCam') : $('fGal')).click(); }
 ['fCam', 'fGal'].forEach((id) => $(id).addEventListener('change', async (e) => {
   const files = Array.from(e.target.files || []).slice(0, 4 - picks.length);
