@@ -82,6 +82,10 @@ textarea:focus{border-color:var(--sea)}
 .btn{display:inline-block;background:var(--sea);color:#fff;border-radius:14px;padding:11px 20px;font-weight:800;text-decoration:none;border:0}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:90%;text-align:center}
 .hidden{display:none !important}
+.loading{text-align:center;padding:40px 0}
+.composer.locked .act,.composer.locked .send,.composer.locked textarea{opacity:.5;pointer-events:none}
+.imgph{display:inline-block;background:rgba(255,255,255,.15);border-radius:10px;padding:18px 14px;font-size:13px;margin-bottom:6px}
+.bot .imgph{background:var(--sand)}
 </style>
 </head>
 <body>
@@ -93,13 +97,13 @@ textarea:focus{border-color:var(--sea)}
 
 <main class="wrap" id="wrap">
   <div class="note hidden" id="openNote"></div>
-  <div class="intro" id="intro">
+  <div class="intro hidden" id="intro">
     <div class="ic">🤖</div>
     <h2>أداة AI للصيادلة</h2>
     <p>متدربة على المراجع الطبية، والروشتات المصرية، وشغل الصيدلة. صوّر روشتة أو اكتب سؤالك، والرد بيوصلك في دقايق.</p>
-    <div class="fine">بتتعلم منكم: قيّم كل رد 👍 👎، ولو فيه غلط دوس «صحّح».</div>
   </div>
   <div id="list"></div>
+  <div class="loading" id="loading"><span class="dots"><i></i><i></i><i></i></span></div>
   <div class="typing hidden" id="typing"><div class="bub"><span class="dots"><i></i><i></i><i></i></span> بيقرا ويكتب الرد…</div></div>
   <div id="blockBox"></div>
 </main>
@@ -128,19 +132,40 @@ const sb = window.supabase.createClient('https://wcdbtxvyjtsqdhigzdgi.supabase.c
 const $ = (id) => document.getElementById(id);
 let token = null, lastId = 0, picks = [], busy = false, waiting = false, pollT = null, st = null;
 
+// Refresh: keep the open conversation for this tab only (sessionStorage), so a refresh shows it at once.
+// It is only a picture of the last screen: nothing can be sent until the server has checked the login again.
+const CACHE_KEY = 'ck_rx_view';
+let uid = null;
+function cacheSave(msgs){
+  try {
+    const keep = msgs.slice(-40).map((m) => ({ id: m.id, role: m.role, kind: m.kind, body: m.body, fb: m.fb, created_at: m.created_at, nimg: (m.images || []).length || m.nimg || 0 }));
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ uid, st, msgs: keep, waiting }));
+  } catch(_){}
+}
+function cacheLoad(){ try { const c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null'); return c && c.uid === uid ? c : null; } catch(_) { return null; } }
+function cacheClear(){ try { sessionStorage.removeItem(CACHE_KEY); } catch(_){} }
+let allMsgs = [];
+function renderAll(msgs){
+  $('list').innerHTML = ''; lastId = 0; allMsgs = [];
+  msgs.forEach(addMsg);
+  $('intro').classList.toggle('hidden', msgs.length > 0);
+  $('loading').classList.add('hidden');
+}
 function goBack(){ if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = './index.html'; }
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 function esc(s){ return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function fmt(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
 function hhmm(t){ try { return new Date(t).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); } catch(_) { return ''; } }
 
-async function call(action, data){
+let call = async function(action, data){
   const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...(data || {}) }) });
   let j = {}; try { j = await r.json(); } catch(_) {}
   return { ok: r.ok, status: r.status, ...j };
-}
+};
 
 function showBlock(kind){
+  cacheClear(); $('list').innerHTML = ''; $('loading').classList.add('hidden'); $('typing').classList.add('hidden');
+  $('intro').classList.remove('hidden');
   $('composer').classList.add('hidden');
   const box = $('blockBox');
   if (kind === 'login') box.innerHTML = '<div class="block"><h2>سجّل دخولك الأول</h2><p>المساعد الطبي متاح لأعضاء كريرك. ادخل بحسابك وارجع للصفحة دي.</p><a class="btn" href="./index.html">ادخل على كريرك</a></div>';
@@ -163,11 +188,11 @@ function renderQuota(){
 
 function addMsg(m){
   if (m.id <= lastId) return;
-  lastId = m.id;
+  lastId = m.id; allMsgs.push(m);
   $('intro').classList.add('hidden');
   const el = document.createElement('div');
   el.className = 'msg ' + (m.role === 'user' ? 'me' : 'bot');
-  const imgs = (m.images || []).length ? '<div class="imgs">' + m.images.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="روشتة" loading="lazy"></a>').join('') + '</div>' : '';
+  const imgs = !(m.images || []).length && m.nimg ? '<div class="imgs"><span class="imgph">📷 ' + m.nimg + ' صورة</span></div>' : (m.images || []).length ? '<div class="imgs">' + m.images.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="روشتة" loading="lazy"></a>').join('') + '</div>' : '';
   const tag = m.role === 'user' && m.kind === 'correction' ? '<div class="tag">✏️ تصحيح</div><br>' : '';
   const fbrow = m.role === 'assistant' ? '<div class="fbrow" data-id="' + m.id + '"><button class="fbb up' + (m.fb === 'up' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'up\',this)">👍 مفيد</button><button class="fbb down' + (m.fb === 'down' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'down\',this)">👎</button><button class="fbb" onclick="openCorr(' + m.id + ',this)">✏️ صحّح</button></div>' : '';
   el.innerHTML = '<div class="bub">' + (m.role === 'user' ? '' : '<div class="who">🤖 المساعد الطبي · AI</div>') + tag + imgs + (m.body ? fmt(m.body) : '') + fbrow + '<div class="time">' + hhmm(m.created_at) + '</div></div>';
@@ -178,10 +203,13 @@ function scrollEnd(){ const w = $('wrap'); w.scrollTop = w.scrollHeight; }
 async function load(){
   const r = await call('messages', { after: lastId });
   if (r.status === 401) return showBlock('login');
-  if (!r.ok) return;
+  if (r.status === 403) return showBlock(r.error);
+  if (!r.ok) return schedule();
   const had = lastId;
   (r.messages || []).forEach(addMsg);
   waiting = !!r.waiting;
+  if (allMsgs.length) $('intro').classList.add('hidden');
+  cacheSave(allMsgs);
   $('typing').classList.toggle('hidden', !waiting);
   if (lastId !== had || waiting) scrollEnd();
   schedule();
@@ -281,18 +309,64 @@ async function send(){
 }
 ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches){ e.preventDefault(); send(); } });
 
+// Reading the login: after a refresh in the app, sb.auth.getSession() can wait forever on a lock left by the
+// old page. So read the saved login straight from this device first, and give getSession at most 2.5 s.
+// Either way the server checks the token on every request, so nothing is trusted on the device side.
+function savedSession(){
+  try { const s = JSON.parse(localStorage.getItem('career-eg-auth-session') || 'null'); return s && s.access_token ? s : null; } catch(_) { return null; }
+}
+function withTimeout(p, ms){ return Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]); }
+async function getLogin(){
+  const s = savedSession();
+  const fresh = s && s.expires_at && (s.expires_at * 1000 - Date.now() > 60e3);
+  if (fresh) return s;
+  const r = await withTimeout(sb.auth.getSession(), 2500);
+  return (r && r.data && r.data.session) || s;
+}
+// expired token on the server -> ask for a fresh one once (also limited in time), then retry
+const _call = call;
+call = async function(action, data){
+  let r = await _call(action, data);
+  if (r.status === 401 && r.error === 'login' && !call._retried){
+    call._retried = true;
+    const rr = await withTimeout(sb.auth.refreshSession(), 4000);
+    const ns = rr && rr.data && rr.data.session;
+    if (ns && ns.access_token){ token = ns.access_token; r = await _call(action, data); }
+  }
+  if (r.status !== 401) call._retried = false;
+  return r;
+};
+
 (async function init(){
-  const { data } = await sb.auth.getSession();
-  token = data?.session?.access_token || null;
+  const ses = await getLogin();
+  token = ses?.access_token || null;
+  uid = ses?.user?.id || null;
   if (!token) return showBlock('login');
-  sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) token = s.access_token; });
-  st = await call('status');
-  if (st.status === 401) return showBlock('login');
-  if (!st.ok) return toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية');
-  renderQuota();
+  sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) token = s.access_token; if (!s){ cacheClear(); showBlock('login'); } });
+  // 1) the last screen of this tab, right away (locked until the server answers)
+  const c = cacheLoad();
+  if (c){
+    st = c.st; renderQuota(); renderAll(c.msgs || []); waiting = !!c.waiting;
+    $('typing').classList.toggle('hidden', !waiting);
+    $('composer').classList.remove('hidden'); $('composer').classList.add('locked');
+    scrollEnd();
+  }
+  // 2) one request: the server checks the login again and returns status + conversation
+  let r = await call('init');
+  if (r.error === 'unknown action'){   // server not updated yet: old two-step way
+    const s2 = await call('status');
+    r = s2.ok && s2.allowed ? { ...(await call('messages', { after: 0 })), status: s2, ok: true } : { ...s2, status: s2 };
+  }
+  if (r.status === 401 || (r.status && r.status.status === 401)) return showBlock('login');
+  const sst = r.status && typeof r.status === 'object' ? r.status : (typeof r.allowed === 'boolean' ? r : null);
+  if (!r.ok || !sst){ if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
+  st = sst; renderQuota();
   if (!st.allowed) return showBlock(st.reason);
-  $('composer').classList.remove('hidden');
-  load();
+  renderAll(r.messages || []);
+  waiting = !!r.waiting; $('typing').classList.toggle('hidden', !waiting);
+  cacheSave(allMsgs);
+  $('composer').classList.remove('hidden', 'locked');
+  scrollEnd(); schedule();
 })();
 </script>
 </body>
