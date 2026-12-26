@@ -16,6 +16,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <style>
+.ck-share-btn{flex:0 0 auto;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:800 13px Tajawal,system-ui,sans-serif;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
 :root{--sea:#0D3B3B;--sea2:#062F30;--terra:#FF6B00;--cream:#FFFBF5;--sand:#F4EFE6;--line:#E6E2DA;--ink:#1e1a24;--ink2:#4a4250;--mute:#7a6f7f;--ok:#0f8046;--okbg:#e6f4ec;--warn:#8a5a00;--warnbg:#fff7e6;--danger:#c1272d;--dangerbg:#fdecea}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -87,12 +89,25 @@ textarea:focus{border-color:var(--sea)}
 .imgph{display:inline-block;background:rgba(255,255,255,.15);border-radius:10px;padding:18px 14px;font-size:13px;margin-bottom:6px}
 .bot .imgph{background:var(--sand)}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CareerK">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="المساعد الطبي AI — CareerK">
+<meta property="og:description" content="روشتة خطها مش مقروء؟ سؤال عن جرعة أو تداخل أو بديل؟ المساعد الطبي AI بيقرالك الروشتة ويرد في دقايق. مجاني للصيادلة.">
+<meta property="og:url" content="https://careerk.net/rx-assistant.html">
+<meta property="og:image" content="https://careerk.net/og/tool-rx.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="المساعد الطبي AI — CareerK">
+<meta name="twitter:card" content="summary_large_image">
+<script src="./tool-share.js" defer></script>
 </head>
 <body>
 <header class="top">
   <button class="back" onclick="goBack()" aria-label="رجوع">→</button>
   <div><h1>🩺 المساعد الطبي <span class="ai">AI</span></h1><small>مساعد ذكي متدرب على المراجع الطبية والروشتات</small></div>
   <div class="quota hidden" id="quota"></div>
+  <button type="button" class="ck-share-btn" onclick="ckShareTool('rx')" aria-label="شارك الأداة">↗ شارك</button>
 </header>
 
 <main class="wrap" id="wrap">
@@ -151,6 +166,9 @@ function renderAll(msgs){
   $('intro').classList.toggle('hidden', msgs.length > 0);
   $('loading').classList.add('hidden');
 }
+// quiet technical report for the admins (the member sees nothing extra); once per kind per page
+const _reported = {};
+function report(what){ if (_reported[what]) return; _reported[what] = 1; try { _call('report', { what }); } catch(_){} }
 function goBack(){ if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = './index.html'; }
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 function esc(s){ return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -204,7 +222,7 @@ async function load(){
   const r = await call('messages', { after: lastId });
   if (r.status === 401) return showBlock('login');
   if (r.status === 403) return showBlock(r.error);
-  if (!r.ok) return schedule();
+  if (!r.ok){ report('refresh_failed'); return schedule(); }
   const had = lastId;
   (r.messages || []).forEach(addMsg);
   waiting = !!r.waiting;
@@ -287,17 +305,17 @@ async function send(){
     let paths = [];
     if (picks.length){
       const u = await call('upload', { count: picks.length });
-      if (!u.ok) throw new Error(u.error || 'upload');
+      if (!u.ok){ report('upload_url_failed'); throw new Error(u.error || 'upload'); }
       for (let i = 0; i < picks.length; i++){
         const r = await fetch(u.uploads[i].url, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: picks[i].blob });
-        if (!r.ok) throw new Error('put');
+        if (!r.ok){ report('photo_upload_failed'); throw new Error('put'); }
         paths.push(u.uploads[i].path);
       }
     }
     const r = await call('send', { text, paths });
     if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); throw new Error('limit'); }
     if (r.status === 403){ st = r; return showBlock(r.error); }
-    if (!r.ok) throw new Error(r.error || 'send');
+    if (!r.ok){ report('send_failed'); throw new Error(r.error || 'send'); }
     ta.value = ''; ta.style.height = 'auto';
     picks.forEach((p) => URL.revokeObjectURL(p.url)); picks = []; renderPicks();
     if (st){ st.left = r.left; renderQuota(); }
@@ -359,7 +377,7 @@ call = async function(action, data){
   }
   if (r.status === 401 || (r.status && r.status.status === 401)) return showBlock('login');
   const sst = r.status && typeof r.status === 'object' ? r.status : (typeof r.allowed === 'boolean' ? r : null);
-  if (!r.ok || !sst){ if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
+  if (!r.ok || !sst){ report('init_failed'); if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
   st = sst; renderQuota();
   if (!st.allowed) return showBlock(st.reason);
   renderAll(r.messages || []);

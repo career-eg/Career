@@ -14,6 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+.ck-share-btn{margin-inline-start:auto;flex:0 0 auto;border:0;border-radius:12px;background:#0D3B3B;color:#fff;font:800 13px Tajawal,system-ui,sans-serif;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
 :root{
   --sea:#0D3B3B; --sea2:#062F30; --terra:#FF6B00; --gold:#FF8A00;
   --cream:#FFFBF5; --sand:#F4EFE6; --line:#E6E2DA;
@@ -643,6 +645,18 @@ html[dir="rtl"] .cv-visibility-thumb{left:auto;right:2px}
   .hdr-register{padding:6px 10px;font-size:11.5px}
 }
 </style>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CareerK">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="اعمل CV صيدلي احترافي — CareerK">
+<meta property="og:description" content="بتملاه بالعربي، ويطلعلك CV إنجليزي احترافي جاهز للطباعة في دقايق. مجاني على كريرك.">
+<meta property="og:url" content="https://careerk.net/cv-builder.html">
+<meta property="og:image" content="https://careerk.net/og/tool-cv.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="اعمل CV صيدلي احترافي — CareerK">
+<meta name="twitter:card" content="summary_large_image">
+<script src="./tool-share.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -652,6 +666,7 @@ html[dir="rtl"] .cv-visibility-thumb{left:auto;right:2px}
       <h1>📄 عمل CV احترافي</h1>
       <p>Fill in Arabic — Output in English · جاهز للطباعة والحفظ PDF</p>
     </div>
+    <button type="button" class="ck-share-btn" onclick="ckShareTool('cv')" aria-label="شارك الأداة">↗ شارك</button>
     <a class="hdr-register" href="./index.html#register" title="سجل حساب مجاني">✨ سجّل</a>
   </div>
 
