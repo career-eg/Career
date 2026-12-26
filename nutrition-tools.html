@@ -11,6 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+.ck-share-btn{margin-inline-start:auto;flex:0 0 auto;border:0;border-radius:12px;background:#0D3B3B;color:#fff;font:800 13px Tajawal,system-ui,sans-serif;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
 :root{
   --sea:#0D3B3B; --sea2:#062F30; --terra:#FF6B00; --gold:#FF8A00;
   --cream:#FFFBF5; --sand:#F4EFE6; --sand-2:#F8F4EC; --line:#E6E2DA;
@@ -1165,6 +1167,18 @@ select.calc-input{cursor:pointer}
   .input-wrap .unit{min-width:48px;padding:0 10px}
 }
 </style>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CareerK">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="حاسبة التغذية — CareerK">
+<meta property="og:description" content="احسب الـ BMI والسعرات اليومية لعميلك، واعمله وجبة مصرية بالسعرات في ثواني. مجانية.">
+<meta property="og:url" content="https://careerk.net/nutrition-tools.html">
+<meta property="og:image" content="https://careerk.net/og/tool-nutrition.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="حاسبة التغذية — CareerK">
+<meta name="twitter:card" content="summary_large_image">
+<script src="./tool-share.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -1174,6 +1188,7 @@ select.calc-input{cursor:pointer}
       <h1>🥗 حاسبة التغذية والوجبات المصرية</h1>
       <p>BMI · السعرات اليومية · بناء وجبات مصرية</p>
     </div>
+    <button type="button" class="ck-share-btn" onclick="ckShareTool('nutrition')" aria-label="شارك الأداة">↗ شارك</button>
   </div>
 
   <div class="disclaimer">
