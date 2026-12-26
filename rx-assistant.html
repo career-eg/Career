@@ -84,6 +84,18 @@ textarea:focus{border-color:var(--sea)}
 .btn{display:inline-block;background:var(--sea);color:#fff;border-radius:14px;padding:11px 20px;font-weight:800;text-decoration:none;border:0}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:90%;text-align:center}
 .hidden{display:none !important}
+.fbb.share{background:var(--terra);color:#fff;border-color:var(--terra)}
+.rxs{position:fixed;inset:0;background:rgba(6,47,48,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.rxs-card{background:var(--cream);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+.rxs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--sea);font-size:17px}
+.rxs-x{border:0;background:var(--sand);border-radius:50%;width:32px;height:32px;font-size:15px}
+.rxs-tip{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;margin-bottom:8px}
+.rxs-prev{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:8px}
+.rxs-prev canvas{width:100%;height:auto;display:block;border-radius:10px;touch-action:none}
+.rxs-acts{display:flex;gap:8px;margin-top:8px}
+.rxs-acts .act{text-decoration:none}
+.act.on{background:var(--terra);border-color:var(--terra);color:#fff}
+.rxs-fb{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--ink2)}
 .note-link{display:inline-block;margin-top:4px;font-weight:900;color:var(--sea);text-decoration:underline}
 .upsell{position:sticky;bottom:0;background:var(--cream);border-top:1px solid var(--line);padding:16px 16px calc(16px + env(safe-area-inset-bottom));text-align:center;line-height:1.7}
 .upsell .up-ic{width:48px;height:48px;margin:0 auto 6px;border-radius:14px;background:var(--terra);color:#fff;display:grid;place-items:center;font-size:24px}
@@ -226,6 +238,138 @@ function showUpsell(){
   u.classList.remove('hidden');
 }
 function hideUpsell(){ const u = $('upsell'); if (u) u.classList.add('hidden'); }
+
+// ===== Share a prescription reading as one picture (photo + reading + CareerK) to WhatsApp / Telegram groups =====
+const RX_SHARE_URL = 'https://careerk.net/rx-assistant.html?ref=rxshare';
+const RX_SHARE_TEXT = '🤖 الروشتة دي اتقرت في دقيقة بالمساعد الطبي AI على كريرك.\nصوّر أي روشتة مش مقروءة وهيقرالك سطر سطر. جرّبه 👇';
+function questionFor(m){
+  const i = allMsgs.findIndex((x) => x.id === m.id);
+  const before = i < 0 ? allMsgs : allMsgs.slice(0, i);
+  if (m.reply_to){ const q = before.find((x) => x.id === m.reply_to && x.role === 'user'); if (q && ((q.images || []).length || q.nimg)) return q; }
+  for (let j = before.length - 1; j >= 0; j--){ const x = before[j]; if (x.role === 'assistant') break; if (x.role === 'user' && ((x.images || []).length || x.nimg)) return x; }
+  return null;
+}
+function loadImg(src){
+  return fetch(src).then((r) => r.blob()).then((b) => new Promise((res, rej) => { const u = URL.createObjectURL(b); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; }));
+}
+function wrapLines(ctx, text, maxW){
+  const out = [];
+  String(text).split('\n').forEach((para) => {
+    if (!para.trim()){ out.push(''); return; }
+    let line = '';
+    para.split(/\s+/).forEach((w) => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; });
+    if (line) out.push(line);
+  });
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
+}
+let shareState = null;
+async function shareReading(id){
+  const m = allMsgs.find((x) => x.id === id); const q = m && questionFor(m);
+  if (!q || !(q.images || []).length) return toast('استنى ثانية والصورة تحمّل وجرّب تاني');
+  try { await document.fonts.ready; } catch(_){}
+  let photos = [];
+  try { photos = await Promise.all(q.images.slice(0, 2).map(loadImg)); } catch(_) { return toast('مش قادر أجهّز الصورة دلوقتي، جرّب تاني'); }
+  shareState = { m, photos, covers: photos.map(() => []) };
+  openShareModal();
+}
+function composeReading(){
+  const { m, photos, covers } = shareState;
+  const W = 1080, P = 48, inner = W - P * 2;
+  const mc = document.createElement('canvas').getContext('2d');
+  mc.font = '700 34px Tajawal, sans-serif'; mc.direction = 'rtl';
+  const body = String(m.body || '').replace(/\*\*(.+?)\*\*/g, '$1');
+  const lines = wrapLines(mc, body, inner - 48);
+  const ph = photos.map((im) => Math.min(Math.round(im.height * inner / im.width), 1100));
+  const H = 150 + ph.reduce((a, b) => a + b + 24, 0) + 70 + lines.length * 54 + 40 + 150;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'right';
+  x.fillStyle = '#F4EFE6'; x.fillRect(0, 0, W, H);
+  // header
+  x.fillStyle = '#0D3B3B'; x.fillRect(0, 0, W, 120);
+  x.fillStyle = '#fff'; x.font = '900 44px Tajawal, sans-serif'; x.fillText('🤖 المساعد الطبي AI', W - P, 76);
+  x.fillStyle = '#FFB46B'; x.font = '800 30px Tajawal, sans-serif'; x.textAlign = 'left'; x.fillText('CareerK', P, 74); x.textAlign = 'right';
+  let y = 150;
+  photos.forEach((im, i) => {
+    const h = ph[i], w = inner;
+    x.save(); x.beginPath(); x.roundRect ? x.roundRect(P, y, w, h, 24) : x.rect(P, y, w, h); x.clip();
+    x.drawImage(im, P, y, w, h);
+    x.fillStyle = '#000'; covers[i].forEach((r) => x.fillRect(P + r[0] * w, y + r[1] * h, r[2] * w, r[3] * h));
+    x.restore(); y += h + 24;
+  });
+  // reading card
+  const cardH = 40 + lines.length * 54 + 30;
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(P, y, inner, cardH, 28) : x.rect(P, y, inner, cardH); x.fill();
+  x.fillStyle = '#FF6B00'; x.font = '900 30px Tajawal, sans-serif'; x.fillText('القراية', W - P - 24, y + 46);
+  x.fillStyle = '#1e1a24'; x.font = '700 34px Tajawal, sans-serif';
+  lines.forEach((l, i) => x.fillText(l, W - P - 24, y + 100 + i * 54));
+  y += cardH + 30;
+  // footer
+  x.fillStyle = '#0D3B3B'; x.fillRect(0, H - 130, W, 130);
+  x.fillStyle = '#fff'; x.font = '800 32px Tajawal, sans-serif'; x.fillText('اتقرت في دقيقة بالمساعد الطبي AI على كريرك', W - P, H - 74);
+  x.fillStyle = '#FFB46B'; x.font = '900 32px Tajawal, sans-serif'; x.textAlign = 'left'; x.fillText('careerk.net', P, H - 74);
+  return c;
+}
+function openShareModal(){
+  let el = $('rxShare');
+  if (!el){ el = document.createElement('div'); el.id = 'rxShare'; el.className = 'rxs'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target === el) el.classList.add('hidden'); }); }
+  el.innerHTML = '<div class="rxs-card"><div class="rxs-head"><b>📤 شارك القراية</b><button class="rxs-x" onclick="$(\'rxShare\').classList.add(\'hidden\')">✕</button></div>'
+    + '<div class="rxs-tip">💡 لو ظاهر اسم المريض، تقدر تغطّيه: دوس «غطّي الاسم» واسحب صباعك عليه.</div>'
+    + '<div class="rxs-prev"><canvas id="rxsCanvas"></canvas></div>'
+    + '<div class="rxs-acts"><button class="act" id="rxsCover">✏️ غطّي الاسم</button><button class="act" id="rxsUndo" hidden>↩️ رجوع</button></div>'
+    + '<div class="rxs-acts"><button class="act cam" id="rxsGo">📤 شارك</button><button class="act" id="rxsSave">⬇️ حفظ الصورة</button></div></div>';
+  el.classList.remove('hidden');
+  drawPreview();
+  let covering = false;
+  $('rxsCover').onclick = () => { covering = !covering; $('rxsCover').classList.toggle('on', covering); $('rxsCover').textContent = covering ? '✅ خلصت التغطية' : '✏️ غطّي الاسم'; };
+  $('rxsUndo').onclick = () => { for (let i = shareState.covers.length - 1; i >= 0; i--){ if (shareState.covers[i].length){ shareState.covers[i].pop(); break; } } drawPreview(); };
+  const cv = $('rxsCanvas'); let start = null;
+  const pos = (e) => { const r = cv.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: (p.clientX - r.left) / r.width * cv.width, y: (p.clientY - r.top) / r.height * cv.height }; };
+  const down = (e) => { if (!covering) return; e.preventDefault(); start = pos(e); };
+  const up = (e) => {
+    if (!covering || !start) return; const p = e.changedTouches ? pos({ touches: e.changedTouches }) : pos(e);
+    addCover(start, p); start = null; drawPreview();
+  };
+  cv.addEventListener('mousedown', down); cv.addEventListener('mouseup', up);
+  cv.addEventListener('touchstart', down, { passive: false }); cv.addEventListener('touchend', up);
+  $('rxsGo').onclick = () => doShare();
+  $('rxsSave').onclick = () => saveImg();
+}
+// map a rectangle drawn on the preview to the photo it covers (stored as fractions of that photo)
+function addCover(a, b){
+  const W = 1080, P = 48, inner = W - P * 2; let y = 150;
+  shareState.photos.forEach((im, i) => {
+    const h = Math.min(Math.round(im.height * inner / im.width), 1100);
+    const x1 = Math.max(P, Math.min(a.x, b.x)), x2 = Math.min(P + inner, Math.max(a.x, b.x));
+    const y1 = Math.max(y, Math.min(a.y, b.y)), y2 = Math.min(y + h, Math.max(a.y, b.y));
+    if (x2 - x1 > 6 && y2 - y1 > 6) shareState.covers[i].push([(x1 - P) / inner, (y1 - y) / h, (x2 - x1) / inner, (y2 - y1) / h]);
+    y += h + 24;
+  });
+  $('rxsUndo').hidden = !shareState.covers.some((c) => c.length);
+}
+function drawPreview(){
+  const c = composeReading(); const cv = $('rxsCanvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+  shareState.canvas = c;
+}
+function canvasFile(){ return new Promise((res) => shareState.canvas.toBlob((b) => res(new File([b], 'careerk-rx-reading.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9)); }
+async function doShare(){
+  const f = await canvasFile();
+  const text = RX_SHARE_TEXT + '\n' + RX_SHARE_URL;
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })){
+    try { await navigator.share({ files: [f], text }); $('rxShare').classList.add('hidden'); return; }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  // no picture sharing here: save the picture, then open WhatsApp / Telegram with the text and the link
+  saveImg(f);
+  const enc = encodeURIComponent;
+  const box = document.querySelector('#rxShare .rxs-card');
+  let fb = $('rxsFallback'); if (!fb){ fb = document.createElement('div'); fb.id = 'rxsFallback'; fb.className = 'rxs-fb'; box.appendChild(fb); }
+  fb.innerHTML = '<div>الصورة اتحفظت ✓ ابعتها في الجروب، ومعاها الكلام ده:</div><div class="rxs-acts"><a class="act" data-ch="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + enc(text) + '">💬 واتساب</a><a class="act" data-ch="tg" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + enc(RX_SHARE_URL) + '&text=' + enc(RX_SHARE_TEXT) + '">✈️ تليجرام</a></div>';
+}
+async function saveImg(f){
+  f = f || await canvasFile();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = 'careerk-rx-reading.jpg'; document.body.appendChild(a); a.click(); a.remove();
+}
 // verified member used the 50: tell them when it opens again, then reopen by itself
 let waitT = null;
 function showWait(){
@@ -252,7 +396,9 @@ function addMsg(m){
   el.className = 'msg ' + (m.role === 'user' ? 'me' : 'bot');
   const imgs = !(m.images || []).length && m.nimg ? '<div class="imgs"><span class="imgph">📷 ' + m.nimg + ' صورة</span></div>' : (m.images || []).length ? '<div class="imgs">' + m.images.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="روشتة" loading="lazy"></a>').join('') + '</div>' : '';
   const tag = m.role === 'user' && m.kind === 'correction' ? '<div class="tag">✏️ تصحيح</div><br>' : '';
-  const fbrow = m.role === 'assistant' ? '<div class="fbrow" data-id="' + m.id + '"><button class="fbb up' + (m.fb === 'up' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'up\',this)">👍 مفيد</button><button class="fbb down' + (m.fb === 'down' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'down\',this)">👎</button><button class="fbb" onclick="openCorr(' + m.id + ',this)">✏️ صحّح</button></div>' : '';
+  const q = m.role === 'assistant' ? questionFor(m) : null;
+  const canShare = q && (((q.images || []).length) || q.nimg);
+  const fbrow = m.role === 'assistant' ? '<div class="fbrow" data-id="' + m.id + '">' + (canShare ? '<button class="fbb share" onclick="shareReading(' + m.id + ')">📤 شارك القراية</button>' : '') + '<button class="fbb up' + (m.fb === 'up' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'up\',this)">👍 مفيد</button><button class="fbb down' + (m.fb === 'down' ? ' on' : '') + '" onclick="rate(' + m.id + ',\'down\',this)">👎</button><button class="fbb" onclick="openCorr(' + m.id + ',this)">✏️ صحّح</button></div>' : '';
   el.innerHTML = '<div class="bub">' + (m.role === 'user' ? '' : '<div class="who">🤖 المساعد الطبي · AI</div>') + tag + imgs + (m.body ? fmt(m.body) : '') + fbrow + '<div class="time">' + hhmm(m.created_at) + '</div></div>';
   $('list').appendChild(el);
 }
