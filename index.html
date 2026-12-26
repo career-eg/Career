@@ -5218,8 +5218,7 @@ body.auth-state-verified #homeRoleCta{display:none}
   .site-header{background:#FDF6E8 !important}
   .mobile-nav{background:#FFFBF1 !important}
 }
-/* skip layout/paint work for cards that are off screen */
-.pharm-card,.job-card,.swap-card,.sale-card,.rl-card{content-visibility:auto;contain-intrinsic-size:auto 220px}
+/* (removed 26/12: content-visibility:auto on cards left the whole screen blank in the Android app when switching pages) */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 /* ================= ENGAGEMENT v72 ================= */
 .eg-card{margin:12px 12px 0;display:flex;flex-direction:column;gap:10px}
