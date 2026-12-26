@@ -9388,6 +9388,13 @@ function updateMobileNav(){
   document.querySelectorAll('.mobile-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === group));
 }
 
+// Came from the medical assistant ("سجّل حساب" / "دخول" there): after login or sign-up, go straight back to it.
+function ckBackToTool(){
+  try {
+    if (sessionStorage.getItem('ck_next') === 'rx'){ sessionStorage.removeItem('ck_next'); setTimeout(() => { location.href = './rx-assistant.html'; }, 900); return true; }
+  } catch(_){}
+  return false;
+}
 function ckSignupGuard(wa, name, hpId){
   if (($(hpId)?.value || '').trim()) throw new Error('حصلت مشكلة، جرّب تاني.');
   if (!/^(201[0125]\d{8}|9665\d{8}|9715\d{8}|965[569]\d{7}|974[3567]\d{7}|968[79]\d{7}|973[36]\d{7})$/.test(wa))
@@ -9583,6 +9590,7 @@ async function submitRegisterPharmacist(e){
     else if (verificationFile) toast('اتسجّل الحساب ✅ — لكن رفع صورة التوثيق فشل، ارفعها تاني من حسابك عشان تقدر تتواصل', 'error');
     else toast('اتسجّل الحساب ✅ — ارفع صورة الكارنيه من حسابك عشان تاخد ✅ وتقدر تتواصل', 'success');
     await reRegSend(recEmail);
+    if (!(verificationFile && !verificationUrl) && ckBackToTool()) return;
     go('dash-pharmacist');
   } catch (err) {
     showInlineError(errEl, friendlyError(err));
@@ -9783,6 +9791,7 @@ async function submitLogin(e){
     await withTimeout(loadProfile(), 10000, null);
     renderAuthArea();
     toast(L('toast_login_ok'), 'success');
+    if (ckBackToTool()) return;
     if (state.profile?.role === 'pharmacy') go('dash-pharmacy');
     else if (state.profile?.role === 'pharmacist') {
       state.dashTab = 'profile';
@@ -12483,6 +12492,9 @@ async function init(){
     go('pharmacy-sale', initialHash.replace('#sale-', ''));
   } else if (initialHash.startsWith('#swap-')) {
     go('medicine-swap', initialHash.replace('#swap-', ''));
+  } else if (!state.user && initialHash === '#login') {
+    // links from the tools ("عندي حساب — دخول")
+    go('login');
   } else if (!state.user && (initialHash === '#register' || /[?&](utm_source|fbclid)=/.test(window.location.search))) {
     // Visitors coming from an ad ("سجّل" CTA) or a #register link land straight
     // on the sign-up form — the ad promised registration, so don't make them hunt.
