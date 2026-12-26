@@ -199,6 +199,13 @@ function renderQuota(){
   if (!st) return;
   const q = $('quota'), n = $('openNote');
   if (st.unlimited){ q.classList.add('hidden'); n.classList.add('hidden'); hideUpsell(); return; }
+  if (!st.free){
+    // verified: 50 questions, renewed 5 hours after the last one; counter only near the end
+    n.classList.add('hidden');
+    if (st.left <= 10){ q.classList.remove('hidden'); q.innerHTML = 'فاضلك <b>' + st.left + '</b> من ' + st.limit; } else q.classList.add('hidden');
+    if (st.left <= 0) showWait(); else hideUpsell();
+    return;
+  }
   q.classList.remove('hidden');
   q.innerHTML = st.free ? 'فاضلك <b>' + st.left + '</b> من ' + st.limit + ' مجانًا' : 'فاضلك <b>' + st.left + '</b> من ' + st.limit;
   if (st.free && st.left > 0){
@@ -219,6 +226,23 @@ function showUpsell(){
   u.classList.remove('hidden');
 }
 function hideUpsell(){ const u = $('upsell'); if (u) u.classList.add('hidden'); }
+// verified member used the 50: tell them when it opens again, then reopen by itself
+let waitT = null;
+function showWait(){
+  $('composer').classList.add('hidden');
+  let u = $('upsell');
+  if (!u){ u = document.createElement('div'); u.id = 'upsell'; u.className = 'upsell'; document.body.appendChild(u); }
+  const at = st.reset_at ? new Date(st.reset_at) : null;
+  const when = at ? at.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '';
+  u.innerHTML = '<div class="up-ic">⏳</div><h3>استخدمت الـ ' + st.limit + ' سؤال</h3><p>' + (when ? 'هتقدر تسأل تاني الساعة <b>' + when + '</b>، وهيرجعلك ' + st.limit + ' سؤال جديد.' : 'هتقدر تسأل تاني بعد شوية.') + '</p>';
+  u.classList.remove('hidden');
+  clearTimeout(waitT);
+  if (at){ const ms = at.getTime() - Date.now() + 5000; if (ms > 0 && ms < 6 * 3600e3) waitT = setTimeout(reopen, ms); }
+}
+async function reopen(){
+  const r = await call('status');
+  if (r && typeof r.allowed === 'boolean'){ st = r; renderQuota(); if (st.left > 0){ hideUpsell(); $('composer').classList.remove('hidden', 'locked'); } }
+}
 
 function addMsg(m){
   if (m.id <= lastId) return;
@@ -315,13 +339,13 @@ async function send(){
   if (busy) return;
   const text = ta.value.trim();
   if (!text && !picks.length) return toast('صوّر الروشتة أو اكتب سؤالك');
-  if (st && st.left <= 0){ if (st.free) return showUpsell(); return toast('خلصت أسئلة النهارده (' + st.limit + ')، تقدر تسأل تاني بكرة'); }
+  if (st && st.left <= 0){ if (st.free) return showUpsell(); return showWait(); }
   busy = true; $('sendBtn').disabled = true;
   try {
     let paths = [];
     if (picks.length){
       const u = await call('upload', { count: picks.length });
-      if (!u.ok){ if (u.error === 'verify_needed'){ st = { ...st, ...u, left: 0 }; renderQuota(); return; } throw new Error(u.error || 'upload'); }
+      if (!u.ok){ if (u.error === 'verify_needed' || u.error === 'limit'){ st = { ...st, ...u, left: 0 }; renderQuota(); return; } throw new Error(u.error || 'upload'); }
       for (let i = 0; i < picks.length; i++){
         const r = await fetch(u.uploads[i].url, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: picks[i].blob });
         if (!r.ok) throw new Error('put');
@@ -329,7 +353,7 @@ async function send(){
       }
     }
     const r = await call('send', { text, paths });
-    if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); if (r.error === 'verify_needed') return; throw new Error('limit'); }
+    if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); return; }
     if (r.status === 403){ st = r; return showBlock(r.error); }
     if (!r.ok) throw new Error(r.error || 'send');
     ta.value = ''; ta.style.height = 'auto';
@@ -400,7 +424,7 @@ call = async function(action, data){
   waiting = !!r.waiting; $('typing').classList.toggle('hidden', !waiting);
   cacheSave(allMsgs);
   $('composer').classList.remove('locked');
-  if (!(st.free && st.left <= 0)) $('composer').classList.remove('hidden');
+  if (st.unlimited || st.left > 0) $('composer').classList.remove('hidden');
   scrollEnd(); schedule();
 })();
 </script>
