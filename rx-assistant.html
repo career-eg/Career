@@ -84,6 +84,12 @@ textarea:focus{border-color:var(--sea)}
 .btn{display:inline-block;background:var(--sea);color:#fff;border-radius:14px;padding:11px 20px;font-weight:800;text-decoration:none;border:0}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:90%;text-align:center}
 .hidden{display:none !important}
+.note-link{display:inline-block;margin-top:4px;font-weight:900;color:var(--sea);text-decoration:underline}
+.upsell{position:sticky;bottom:0;background:var(--cream);border-top:1px solid var(--line);padding:16px 16px calc(16px + env(safe-area-inset-bottom));text-align:center;line-height:1.7}
+.upsell .up-ic{width:48px;height:48px;margin:0 auto 6px;border-radius:14px;background:var(--terra);color:#fff;display:grid;place-items:center;font-size:24px}
+.upsell h3{margin:0 0 4px;color:var(--sea);font-size:18px;font-weight:900}
+.upsell p{margin:0 auto 10px;max-width:520px;color:var(--ink2);font-weight:600;font-size:14.5px}
+.upsell small{display:block;margin-top:8px;color:var(--mute);font-weight:600;font-size:12.5px}
 .loading{text-align:center;padding:40px 0}
 .composer.locked .act,.composer.locked .send,.composer.locked textarea{opacity:.5;pointer-events:none}
 .imgph{display:inline-block;background:rgba(255,255,255,.15);border-radius:10px;padding:18px 14px;font-size:13px;margin-bottom:6px}
@@ -166,9 +172,6 @@ function renderAll(msgs){
   $('intro').classList.toggle('hidden', msgs.length > 0);
   $('loading').classList.add('hidden');
 }
-// quiet technical report for the admins (the member sees nothing extra); once per kind per page
-const _reported = {};
-function report(what){ if (_reported[what]) return; _reported[what] = 1; try { _call('report', { what }); } catch(_){} }
 function goBack(){ if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = './index.html'; }
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 function esc(s){ return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -194,15 +197,28 @@ function showBlock(kind){
 
 function renderQuota(){
   if (!st) return;
-  const q = $('quota'); q.classList.remove('hidden');
-  q.innerHTML = 'فاضلك <b>' + st.left + '</b> من ' + st.limit;
-  const n = $('openNote');
-  if (st.open && !st.verified && st.open_until){
-    const d = new Date(st.open_until).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
-    n.textContent = '🎁 المساعد مفتوح لكل الأعضاء لحد ' + d + '، وبعدها هيبقى للموثّقين بس. وثّق حسابك علشان تفضل تستخدمه.';
+  const q = $('quota'), n = $('openNote');
+  if (st.unlimited){ q.classList.add('hidden'); n.classList.add('hidden'); hideUpsell(); return; }
+  q.classList.remove('hidden');
+  q.innerHTML = st.free ? 'فاضلك <b>' + st.left + '</b> من ' + st.limit + ' مجانًا' : 'فاضلك <b>' + st.left + '</b> من ' + st.limit;
+  if (st.free && st.left > 0){
+    n.innerHTML = '🎁 معاك <b>' + st.limit + ' أسئلة أو روشتات مجانًا</b>. وثّق حسابك والمساعد يفضل مفتوح لك على طول ومن غير حد. <a href="./index.html" class="note-link">وثّق حسابي</a>';
     n.classList.remove('hidden');
   } else n.classList.add('hidden');
+  if (st.free && st.left <= 0) showUpsell(); else hideUpsell();
 }
+// after the free questions: keep the conversation, put the verify card where the typing box was
+function showUpsell(){
+  $('composer').classList.add('hidden');
+  let u = $('upsell');
+  if (!u){
+    u = document.createElement('div'); u.id = 'upsell'; u.className = 'upsell';
+    u.innerHTML = '<div class="up-ic">⭐</div><h3>خلصت أسئلتك المجانية</h3><p>المساعد الطبي AI قرالك روشتات وجاوبك على أسئلة. وثّق حسابك على كريرك، والمساعد يتفتح لك <b>على طول ومن غير حد</b>.</p><a class="btn" href="./index.html">وثّق حسابي دلوقتي</a><small>التوثيق بياخد دقيقة: صورة كارنيه النقابة أو الكلية، والمراجعة خلال 24 ساعة.</small>';
+    document.body.appendChild(u);
+  }
+  u.classList.remove('hidden');
+}
+function hideUpsell(){ const u = $('upsell'); if (u) u.classList.add('hidden'); }
 
 function addMsg(m){
   if (m.id <= lastId) return;
@@ -222,7 +238,7 @@ async function load(){
   const r = await call('messages', { after: lastId });
   if (r.status === 401) return showBlock('login');
   if (r.status === 403) return showBlock(r.error);
-  if (!r.ok){ report('refresh_failed'); return schedule(); }
+  if (!r.ok) return schedule();
   const had = lastId;
   (r.messages || []).forEach(addMsg);
   waiting = !!r.waiting;
@@ -299,26 +315,26 @@ async function send(){
   if (busy) return;
   const text = ta.value.trim();
   if (!text && !picks.length) return toast('صوّر الروشتة أو اكتب سؤالك');
-  if (st && st.left <= 0) return toast('خلصت أسئلة النهارده (' + st.limit + ')، تقدر تسأل تاني بكرة');
+  if (st && st.left <= 0){ if (st.free) return showUpsell(); return toast('خلصت أسئلة النهارده (' + st.limit + ')، تقدر تسأل تاني بكرة'); }
   busy = true; $('sendBtn').disabled = true;
   try {
     let paths = [];
     if (picks.length){
       const u = await call('upload', { count: picks.length });
-      if (!u.ok){ report('upload_url_failed'); throw new Error(u.error || 'upload'); }
+      if (!u.ok){ if (u.error === 'verify_needed'){ st = { ...st, ...u, left: 0 }; renderQuota(); return; } throw new Error(u.error || 'upload'); }
       for (let i = 0; i < picks.length; i++){
         const r = await fetch(u.uploads[i].url, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: picks[i].blob });
-        if (!r.ok){ report('photo_upload_failed'); throw new Error('put'); }
+        if (!r.ok) throw new Error('put');
         paths.push(u.uploads[i].path);
       }
     }
     const r = await call('send', { text, paths });
-    if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); throw new Error('limit'); }
+    if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); if (r.error === 'verify_needed') return; throw new Error('limit'); }
     if (r.status === 403){ st = r; return showBlock(r.error); }
-    if (!r.ok){ report('send_failed'); throw new Error(r.error || 'send'); }
+    if (!r.ok) throw new Error(r.error || 'send');
     ta.value = ''; ta.style.height = 'auto';
     picks.forEach((p) => URL.revokeObjectURL(p.url)); picks = []; renderPicks();
-    if (st){ st.left = r.left; renderQuota(); }
+    if (st && !st.unlimited){ st.left = r.left; renderQuota(); }
     waiting = true; await load();
   } catch(e) {
     const m = String(e && e.message || '');
@@ -377,13 +393,14 @@ call = async function(action, data){
   }
   if (r.status === 401 || (r.status && r.status.status === 401)) return showBlock('login');
   const sst = r.status && typeof r.status === 'object' ? r.status : (typeof r.allowed === 'boolean' ? r : null);
-  if (!r.ok || !sst){ report('init_failed'); if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
+  if (!r.ok || !sst){ if (!c) { $('loading').classList.add('hidden'); toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية'); } return; }
   st = sst; renderQuota();
   if (!st.allowed) return showBlock(st.reason);
   renderAll(r.messages || []);
   waiting = !!r.waiting; $('typing').classList.toggle('hidden', !waiting);
   cacheSave(allMsgs);
-  $('composer').classList.remove('hidden', 'locked');
+  $('composer').classList.remove('locked');
+  if (!(st.free && st.left <= 0)) $('composer').classList.remove('hidden');
   scrollEnd(); schedule();
 })();
 </script>
