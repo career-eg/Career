@@ -5942,6 +5942,19 @@ html[dir="ltr"] #chatSendBtn{transform:none}
   .hub-stats span{font-size:10.5px}
 }
 </style>
+<style>
+/* ===== Pharmacists list 27/12: profile-completion ring around the photo (like LinkedIn) ===== */
+.pc-ring{--ring:#0f6b5c;position:relative;padding:3px;border-radius:20px;margin-bottom:9px;
+  background:conic-gradient(var(--ring) calc(var(--pct)*1%), #e6ece8 0)}
+.pc-ring.full{--ring:#f39a1e}
+.pc-ring.high{--ring:#1f9d55}
+.pc-ring.mid{--ring:#0f6b5c}
+.pc-ring.low{--ring:#c9772e}
+.pc-ring .pharm-avatar{border:2px solid #fff}
+.pc-pct{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;
+  font:900 10px/1 var(--sans-ar);color:#fff;background:var(--ring);border:2px solid #fff;border-radius:999px;padding:3px 6px;box-shadow:0 2px 6px rgba(6,47,48,.15)}
+.pc-av .pc-live{z-index:2;top:-3px;bottom:auto}
+</style>
 <script src="./tool-share.js" defer></script>
 </head>
 <body>
@@ -11014,9 +11027,12 @@ async function loadPharmacists(){
 
 function getVisiblePharmacists(){
   const q = (state.filtersP.q || '').trim().toLowerCase();
-  // complete profiles first (stable: keeps the newest-first order inside each group)
+  // T 27/12: complete profiles first, then verified, then the rest; inside each group the fuller profile first,
+  // then newest first (stable)
+  const rank = (p) => isProfileComplete(p) ? 2 : (p.is_verified === true ? 1 : 0);
   const base = state.pharmacists.filter(p => !isBlockedUser(p.user_id))
-    .map((p, i) => [p, i]).sort((a, b) => (isProfileComplete(b[0]) - isProfileComplete(a[0])) || (a[1] - b[1])).map(x => x[0]);
+    .map((p, i) => [p, i, rank(p), profilePct(p)])
+    .sort((a, b) => (b[2] - a[2]) || (b[3] - a[3]) || (a[1] - b[1])).map(x => x[0]);
   if (!q) return base;
   return base.filter(p => {
     const haystack = [p.full_name, p.city, gov(p.governorate), p.bio, p.license_number].filter(Boolean).join(' ').toLowerCase();
@@ -11037,6 +11053,19 @@ function renderPharmacistsList(){
   list.innerHTML = pharmacists.map(p => pharmacistCardHTML(p)).join('');
 }
 
+// How full a profile is (same 6 steps as the member's own checklist; here only a finished verification counts)
+function profilePct(p){
+  if (!p) return 0;
+  const items = profileChecklist(p);
+  items[1].ok = p.is_verified === true;
+  return Math.round(items.filter(i => i.ok).length / items.length * 100);
+}
+// LinkedIn-style ring around the photo + "مكتمل NN%" under it
+function profileRingHTML(p, inner){
+  const pct = profilePct(p);
+  const cls = pct >= 100 ? 'full' : (pct >= 67 ? 'high' : (pct >= 34 ? 'mid' : 'low'));
+  return `<div class="pc-ring ${cls}" style="--pct:${pct}" title="البروفايل مكتمل ${pct}%">${inner}<span class="pc-pct">${pct >= 100 ? '⭐ 100%' : pct + '%'}</span></div>`;
+}
 function pharmacistCardHTML(p){
   rememberPost('pharmacist', p);
   const govName = gov(p.governorate);
@@ -11054,7 +11083,7 @@ function pharmacistCardHTML(p){
   const complete = isProfileComplete(p);
   return `<div class="pharm-card pc2 ${verified ? 'is-ver' : ''} ${complete ? 'is-complete' : ''}" onclick="go('pharmacist','${p.id}')">
     <div class="pc-top">
-      <div class="pc-av">${avatarBoxHTML(p.full_name, p.avatar_url, 'pharm-avatar')}${p.looking_for_work ? '<i class="pc-live" title="متاح للشغل"></i>' : ''}</div>
+      <div class="pc-av">${profileRingHTML(p, avatarBoxHTML(p.full_name, p.avatar_url, 'pharm-avatar'))}${p.looking_for_work ? '<i class="pc-live" title="متاح للشغل"></i>' : ''}</div>
       <div class="pc-id">
         <h3 class="pc-name">${escapeHTML(withDoctorPrefix(p.full_name))}</h3>
         <div class="pc-sub">📍 ${location} <b>·</b> ${exp}</div>
