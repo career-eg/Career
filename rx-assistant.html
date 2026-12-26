@@ -89,9 +89,8 @@ textarea:focus{border-color:var(--sea)}
 .rxs-card{background:var(--cream);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
 .rxs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--sea);font-size:17px}
 .rxs-x{border:0;background:var(--sand);border-radius:50%;width:32px;height:32px;font-size:15px}
-.rxs-tip{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;margin-bottom:8px}
 .rxs-prev{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:8px}
-.rxs-prev canvas{width:100%;height:auto;display:block;border-radius:10px;touch-action:none}
+.rxs-prev canvas{width:100%;height:auto;display:block;border-radius:10px;}
 .rxs-acts{display:flex;gap:8px;margin-top:8px}
 .rxs-acts .act{text-decoration:none}
 .act.on{background:var(--terra);border-color:var(--terra);color:#fff}
@@ -270,11 +269,11 @@ async function shareReading(id){
   try { await document.fonts.ready; } catch(_){}
   let photos = [];
   try { photos = await Promise.all(q.images.slice(0, 2).map(loadImg)); } catch(_) { return toast('مش قادر أجهّز الصورة دلوقتي، جرّب تاني'); }
-  shareState = { m, photos, covers: photos.map(() => []) };
+  shareState = { m, photos };
   openShareModal();
 }
 function composeReading(){
-  const { m, photos, covers } = shareState;
+  const { m, photos } = shareState;
   const W = 1080, P = 48, inner = W - P * 2;
   const mc = document.createElement('canvas').getContext('2d');
   mc.font = '700 34px Tajawal, sans-serif'; mc.direction = 'rtl';
@@ -294,7 +293,6 @@ function composeReading(){
     const h = ph[i], w = inner;
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(P, y, w, h, 24) : x.rect(P, y, w, h); x.clip();
     x.drawImage(im, P, y, w, h);
-    x.fillStyle = '#000'; covers[i].forEach((r) => x.fillRect(P + r[0] * w, y + r[1] * h, r[2] * w, r[3] * h));
     x.restore(); y += h + 24;
   });
   // reading card
@@ -314,38 +312,12 @@ function openShareModal(){
   let el = $('rxShare');
   if (!el){ el = document.createElement('div'); el.id = 'rxShare'; el.className = 'rxs'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target === el) el.classList.add('hidden'); }); }
   el.innerHTML = '<div class="rxs-card"><div class="rxs-head"><b>📤 شارك القراية</b><button class="rxs-x" onclick="$(\'rxShare\').classList.add(\'hidden\')">✕</button></div>'
-    + '<div class="rxs-tip">💡 لو ظاهر اسم المريض، تقدر تغطّيه: دوس «غطّي الاسم» واسحب صباعك عليه.</div>'
     + '<div class="rxs-prev"><canvas id="rxsCanvas"></canvas></div>'
-    + '<div class="rxs-acts"><button class="act" id="rxsCover">✏️ غطّي الاسم</button><button class="act" id="rxsUndo" hidden>↩️ رجوع</button></div>'
     + '<div class="rxs-acts"><button class="act cam" id="rxsGo">📤 شارك</button><button class="act" id="rxsSave">⬇️ حفظ الصورة</button></div></div>';
   el.classList.remove('hidden');
   drawPreview();
-  let covering = false;
-  $('rxsCover').onclick = () => { covering = !covering; $('rxsCover').classList.toggle('on', covering); $('rxsCover').textContent = covering ? '✅ خلصت التغطية' : '✏️ غطّي الاسم'; };
-  $('rxsUndo').onclick = () => { for (let i = shareState.covers.length - 1; i >= 0; i--){ if (shareState.covers[i].length){ shareState.covers[i].pop(); break; } } drawPreview(); };
-  const cv = $('rxsCanvas'); let start = null;
-  const pos = (e) => { const r = cv.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: (p.clientX - r.left) / r.width * cv.width, y: (p.clientY - r.top) / r.height * cv.height }; };
-  const down = (e) => { if (!covering) return; e.preventDefault(); start = pos(e); };
-  const up = (e) => {
-    if (!covering || !start) return; const p = e.changedTouches ? pos({ touches: e.changedTouches }) : pos(e);
-    addCover(start, p); start = null; drawPreview();
-  };
-  cv.addEventListener('mousedown', down); cv.addEventListener('mouseup', up);
-  cv.addEventListener('touchstart', down, { passive: false }); cv.addEventListener('touchend', up);
   $('rxsGo').onclick = () => doShare();
   $('rxsSave').onclick = () => saveImg();
-}
-// map a rectangle drawn on the preview to the photo it covers (stored as fractions of that photo)
-function addCover(a, b){
-  const W = 1080, P = 48, inner = W - P * 2; let y = 150;
-  shareState.photos.forEach((im, i) => {
-    const h = Math.min(Math.round(im.height * inner / im.width), 1100);
-    const x1 = Math.max(P, Math.min(a.x, b.x)), x2 = Math.min(P + inner, Math.max(a.x, b.x));
-    const y1 = Math.max(y, Math.min(a.y, b.y)), y2 = Math.min(y + h, Math.max(a.y, b.y));
-    if (x2 - x1 > 6 && y2 - y1 > 6) shareState.covers[i].push([(x1 - P) / inner, (y1 - y) / h, (x2 - x1) / inner, (y2 - y1) / h]);
-    y += h + 24;
-  });
-  $('rxsUndo').hidden = !shareState.covers.some((c) => c.length);
 }
 function drawPreview(){
   const c = composeReading(); const cv = $('rxsCanvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
