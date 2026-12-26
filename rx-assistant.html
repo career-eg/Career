@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location.href}catch(e){document.documentElement.style.display='none'}}</script>
+<title>المساعد الطبي — CareerK</title>
+<meta name="theme-color" content="#0D3B3B">
+<meta name="description" content="صوّر الروشتة اللي مش عارف تقراها أو اسأل أي سؤال طبي في شغلك، والرد يوصلك في دقايق.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
+<style>
+:root{--sea:#0D3B3B;--sea2:#062F30;--terra:#FF6B00;--cream:#FFFBF5;--sand:#F4EFE6;--line:#E6E2DA;--ink:#1e1a24;--ink2:#4a4250;--mute:#7a6f7f;--ok:#0f8046;--okbg:#e6f4ec;--warn:#8a5a00;--warnbg:#fff7e6;--danger:#c1272d;--dangerbg:#fdecea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Tajawal',system-ui,sans-serif;background:var(--sand);color:var(--ink);display:flex;flex-direction:column;overscroll-behavior-y:contain}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.back{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;flex:0 0 auto}
+.top h1{margin:0;font-size:18px;font-weight:900;line-height:1.2}
+.top small{display:block;font-size:12.5px;opacity:.8;font-weight:600;margin-top:2px}
+.quota{margin-inline-start:auto;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.quota b{color:#FFB46B}
+.wrap{flex:1;overflow-y:auto;padding:14px 12px 10px;max-width:760px;width:100%;margin:0 auto}
+.note{background:var(--warnbg);color:var(--warn);border:1px solid #f0d99a;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.6;margin-bottom:12px}
+.intro{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 16px;line-height:1.8}
+.intro .ic{width:52px;height:52px;border-radius:16px;background:var(--sea);color:#fff;display:grid;place-items:center;font-size:26px;margin-bottom:10px}
+.intro h2{margin:0 0 6px;font-size:19px;font-weight:900;color:var(--sea)}
+.intro ul{margin:6px 0 10px;padding-inline-start:20px;font-weight:600;color:var(--ink2);font-size:14.5px}
+.intro .fine{font-size:12.5px;color:var(--mute);font-weight:600;border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
+.msg{display:flex;margin:10px 0}
+.msg.me{justify-content:flex-start}
+.msg.bot{justify-content:flex-end}
+.bub{max-width:86%;border-radius:18px;padding:10px 13px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-wrap:break-word;font-weight:500}
+.me .bub{background:var(--sea);color:#fff;border-bottom-right-radius:6px}
+.bot .bub{background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink)}
+.bot .who{font-size:12px;font-weight:800;color:var(--terra);margin-bottom:2px}
+.bub b{font-weight:800}
+.me .bub b{color:#FFD2A8}
+.imgs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.imgs img{width:92px;height:92px;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:#0a2c2c}
+.time{font-size:11px;opacity:.6;margin-top:4px;font-weight:600}
+.typing{display:flex;justify-content:flex-end;margin:10px 0}
+.typing .bub{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13.5px;font-weight:700}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--terra);margin:0 2px;animation:b 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.composer{position:sticky;bottom:0;background:var(--cream);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.composer-in{max-width:760px;margin:0 auto}
+.picks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pick{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.pick img{width:100%;height:100%;object-fit:cover}
+.pick button{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:22px;padding:0}
+.acts{display:flex;gap:8px;margin-bottom:8px}
+.act{flex:1;border:1.5px solid var(--sea);background:#fff;color:var(--sea);border-radius:14px;padding:10px 8px;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.act.cam{background:var(--sea);color:#fff}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1.5px solid var(--line);border-radius:16px;padding:11px 13px;font:600 15px 'Tajawal',sans-serif;max-height:130px;min-height:46px;background:#fff;color:var(--ink);outline:none}
+textarea:focus{border-color:var(--sea)}
+.send{width:48px;height:48px;border-radius:16px;border:0;background:var(--terra);color:#fff;font-size:20px;flex:0 0 auto;display:grid;place-items:center}
+.send:disabled{opacity:.45}
+.block{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 16px;text-align:center;line-height:1.8;margin-top:10px}
+.block h2{margin:0 0 6px;color:var(--sea);font-size:18px;font-weight:900}
+.block p{margin:0 0 14px;color:var(--ink2);font-weight:600}
+.btn{display:inline-block;background:var(--sea);color:#fff;border-radius:14px;padding:11px 20px;font-weight:800;text-decoration:none;border:0}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:90%;text-align:center}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="back" onclick="goBack()" aria-label="رجوع">→</button>
+  <div><h1>🩺 المساعد الطبي</h1><small>روشتة مش مقروءة أو سؤال طبي؟ الرد في دقايق</small></div>
+  <div class="quota hidden" id="quota"></div>
+</header>
+
+<main class="wrap" id="wrap">
+  <div class="note hidden" id="openNote"></div>
+  <div class="intro" id="intro">
+    <div class="ic">🩺</div>
+    <h2>اسأل في أي حاجة طبية في شغلك يا دكتور</h2>
+    <ul>
+      <li>روشتة مش عارف تقراها؟ صوّرها، والرد هيوصلك سطر سطر.</li>
+      <li>عميل جاي بشكوى؟ اكتب الأعراض وسنه، وهتاخد اقتراح علاج OTC.</li>
+      <li>سؤال عن دوا، جرعة، تداخل، أو بديل بنفس المادة الفعالة؟ اسأل.</li>
+    </ul>
+    <div class="fine">الرد مساعدة من زميل، ومش بديل عن رأي الطبيب أو حكمك كصيدلي. لو حاجة مش واضحة اتأكد من الدكتور قبل ما تصرف.<br>صور الروشتات بتتمسح لوحدها بعد 7 أيام.</div>
+  </div>
+  <div id="list"></div>
+  <div class="typing hidden" id="typing"><div class="bub"><span class="dots"><i></i><i></i><i></i></span> بيقرا ويكتب الرد…</div></div>
+  <div id="blockBox"></div>
+</main>
+
+<footer class="composer hidden" id="composer">
+  <div class="composer-in">
+    <div class="picks" id="picks"></div>
+    <div class="acts">
+      <button class="act cam" onclick="pick(true)">📷 صوّر الروشتة</button>
+      <button class="act" onclick="pick(false)">🖼️ من الصور</button>
+    </div>
+    <div class="row">
+      <textarea id="txt" rows="1" maxlength="1500" placeholder="اكتب سؤالك أو ملاحظة على الروشتة…"></textarea>
+      <button class="send" id="sendBtn" onclick="send()" aria-label="ابعت">➤</button>
+    </div>
+  </div>
+  <input type="file" id="fCam" accept="image/*" capture="environment" class="hidden">
+  <input type="file" id="fGal" accept="image/*" multiple class="hidden">
+</footer>
+
+<script>
+const API = 'https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/careerk-assistant';
+const sb = window.supabase.createClient('https://wcdbtxvyjtsqdhigzdgi.supabase.co', 'sb_publishable_qspjh8HScIC9jjjyvnoGVA_06tT1jFl', {
+  auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'career-eg-auth-session', detectSessionInUrl: false }
+});
+const $ = (id) => document.getElementById(id);
+let token = null, lastId = 0, picks = [], busy = false, waiting = false, pollT = null, st = null;
+
+function goBack(){ if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = './index.html'; }
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+function esc(s){ return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function fmt(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+function hhmm(t){ try { return new Date(t).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); } catch(_) { return ''; } }
+
+async function call(action, data){
+  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...(data || {}) }) });
+  let j = {}; try { j = await r.json(); } catch(_) {}
+  return { ok: r.ok, status: r.status, ...j };
+}
+
+function showBlock(kind){
+  $('composer').classList.add('hidden');
+  const box = $('blockBox');
+  if (kind === 'login') box.innerHTML = '<div class="block"><h2>سجّل دخولك الأول</h2><p>المساعد الطبي متاح لأعضاء كريرك. ادخل بحسابك وارجع للصفحة دي.</p><a class="btn" href="./index.html">ادخل على كريرك</a></div>';
+  else if (kind === 'verified_only') box.innerHTML = '<div class="block"><h2>المساعد الطبي للموثّقين بس</h2><p>وثّق حسابك على كريرك علشان تقدر تستخدمه. التوثيق بياخد دقيقة وبيتراجع في 24 ساعة.</p><a class="btn" href="./index.html">وثّق حسابي</a></div>';
+  else if (kind === 'off') box.innerHTML = '<div class="block"><h2>المساعد واقف مؤقتًا</h2><p>بنظبط حاجة صغيرة وراجعين قريب.</p></div>';
+  else box.innerHTML = '';
+}
+
+function renderQuota(){
+  if (!st) return;
+  const q = $('quota'); q.classList.remove('hidden');
+  q.innerHTML = 'فاضلك <b>' + st.left + '</b> من ' + st.limit;
+  const n = $('openNote');
+  if (st.open && !st.verified && st.open_until){
+    const d = new Date(st.open_until).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+    n.textContent = '🎁 المساعد مفتوح لكل الأعضاء لحد ' + d + '، وبعدها هيبقى للموثّقين بس. وثّق حسابك علشان تفضل تستخدمه.';
+    n.classList.remove('hidden');
+  } else n.classList.add('hidden');
+}
+
+function addMsg(m){
+  if (m.id <= lastId) return;
+  lastId = m.id;
+  $('intro').classList.add('hidden');
+  const el = document.createElement('div');
+  el.className = 'msg ' + (m.role === 'user' ? 'me' : 'bot');
+  const imgs = (m.images || []).length ? '<div class="imgs">' + m.images.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="روشتة" loading="lazy"></a>').join('') + '</div>' : '';
+  el.innerHTML = '<div class="bub">' + (m.role === 'user' ? '' : '<div class="who">🩺 المساعد الطبي</div>') + imgs + (m.body ? fmt(m.body) : (imgs ? '' : '')) + '<div class="time">' + hhmm(m.created_at) + '</div></div>';
+  $('list').appendChild(el);
+}
+function scrollEnd(){ const w = $('wrap'); w.scrollTop = w.scrollHeight; }
+
+async function load(){
+  const r = await call('messages', { after: lastId });
+  if (r.status === 401) return showBlock('login');
+  if (!r.ok) return;
+  const had = lastId;
+  (r.messages || []).forEach(addMsg);
+  waiting = !!r.waiting;
+  $('typing').classList.toggle('hidden', !waiting);
+  if (lastId !== had || waiting) scrollEnd();
+  schedule();
+}
+function schedule(){
+  clearTimeout(pollT);
+  if (document.hidden) return;
+  pollT = setTimeout(load, waiting ? 4000 : 25000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) load(); });
+
+function pick(cam){ if (picks.length >= 4) return toast('أقصى حاجة 4 صور في الرسالة'); (cam ? $('fCam') : $('fGal')).click(); }
+['fCam', 'fGal'].forEach((id) => $(id).addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []).slice(0, 4 - picks.length);
+  e.target.value = '';
+  for (const f of files){
+    try { const blob = await shrink(f); picks.push({ blob, url: URL.createObjectURL(blob) }); } catch(_) { toast('الصورة دي مش مفهومة، جرّب صورة تانية'); }
+  }
+  renderPicks();
+}));
+function renderPicks(){
+  $('picks').innerHTML = picks.map((p, i) => '<div class="pick"><img src="' + p.url + '" alt=""><button onclick="unpick(' + i + ')" aria-label="شيل">✕</button></div>').join('');
+}
+function unpick(i){ URL.revokeObjectURL(picks[i].url); picks.splice(i, 1); renderPicks(); }
+function shrink(file){
+  return new Promise((res, rej) => {
+    const img = new Image(); const u = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1800, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob((b) => b ? res(b) : rej(), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    img.src = u;
+  });
+}
+
+const ta = $('txt');
+ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(130, ta.scrollHeight) + 'px'; });
+
+async function send(){
+  if (busy) return;
+  const text = ta.value.trim();
+  if (!text && !picks.length) return toast('صوّر الروشتة أو اكتب سؤالك');
+  if (st && st.left <= 0) return toast('خلصت أسئلة النهارده (' + st.limit + ')، تقدر تسأل تاني بكرة');
+  busy = true; $('sendBtn').disabled = true;
+  try {
+    let paths = [];
+    if (picks.length){
+      const u = await call('upload', { count: picks.length });
+      if (!u.ok) throw new Error(u.error || 'upload');
+      for (let i = 0; i < picks.length; i++){
+        const r = await fetch(u.uploads[i].url, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, body: picks[i].blob });
+        if (!r.ok) throw new Error('put');
+        paths.push(u.uploads[i].path);
+      }
+    }
+    const r = await call('send', { text, paths });
+    if (r.status === 429){ st = { ...st, ...r, left: 0 }; renderQuota(); throw new Error('limit'); }
+    if (r.status === 403){ st = r; return showBlock(r.error); }
+    if (!r.ok) throw new Error(r.error || 'send');
+    ta.value = ''; ta.style.height = 'auto';
+    picks.forEach((p) => URL.revokeObjectURL(p.url)); picks = []; renderPicks();
+    if (st){ st.left = r.left; renderQuota(); }
+    waiting = true; await load();
+  } catch(e) {
+    const m = String(e && e.message || '');
+    toast(m === 'limit' ? 'خلصت أسئلة النهارده، تقدر تسأل تاني بكرة' : 'ما اتبعتش — اتأكد من النت وجرّب تاني');
+  } finally { busy = false; $('sendBtn').disabled = false; }
+}
+ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches){ e.preventDefault(); send(); } });
+
+(async function init(){
+  const { data } = await sb.auth.getSession();
+  token = data?.session?.access_token || null;
+  if (!token) return showBlock('login');
+  sb.auth.onAuthStateChange((_e, s) => { if (s?.access_token) token = s.access_token; });
+  st = await call('status');
+  if (st.status === 401) return showBlock('login');
+  if (!st.ok) return toast('مش قادر أوصل للمساعد دلوقتي، جرّب كمان شوية');
+  renderQuota();
+  if (!st.allowed) return showBlock(st.reason);
+  $('composer').classList.remove('hidden');
+  load();
+})();
+</script>
+</body>
+</html>
