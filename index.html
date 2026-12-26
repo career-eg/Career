@@ -983,6 +983,8 @@ html[dir="rtl"] .quick-strip-title{font-family:var(--sans-ar);font-style:normal}
 
 /* Medicine swaps paused — remove this rule (and set SWAPS_ENABLED = true) to bring them back */
 [data-feature="swaps"], .mobile-nav button[data-feature="swaps"]{display:none !important}
+/* Relief shifts (شيفت بديل) paused — remove this rule (and set RELIEF_ENABLED = true) to bring them back */
+[data-feature="relief"]{display:none !important}
 /* ============ MEDICINE SWAPS — نير إكسباير وتبادل ============ */
 .swaps-topbar{
   padding:10px 12px 0;
@@ -5930,7 +5932,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
       <button type="button" onclick="go('community')">👥 المجتمع</button>
       <button type="button" onclick="go('pharmacy-sales')">🏪 صيدليات للبيع</button>
       <button type="button" data-feature="swaps" onclick="go('medicine-swaps')">🔄 تبادل أدوية</button>
-      <button type="button" onclick="go('relief')">🚨 شيفت بديل</button>
+      <button type="button" data-feature="relief" onclick="go('relief')">🚨 شيفت بديل</button>
     </nav>
     <div class="header-actions">
       <a class="install-header-btn" href="install.html?v=60" aria-label="تثبيت التطبيق" title="تثبيت التطبيق"><span>📲</span> تثبيت التطبيق</a>
@@ -6000,7 +6002,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
       </div>
 
       <div class="hub-sec">
-        <div class="rl-hub" id="hubRelief"></div>
+        <div class="rl-hub" id="hubRelief" data-feature="relief"></div>
       </div>
 
       <div class="hub-sec">
@@ -7110,7 +7112,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <span class="needs-card-title">متاح للتدريب (طلبة)</span>
               <span class="needs-card-desc">لطلبة الصيدلة اللي عايزين تدريب صيفي أو خبرة عملية.</span>
             </button>
-            <button class="needs-card is-toggle" data-toggle-field="available_relief" onclick="toggleAvailability('available_relief')">
+            <button class="needs-card is-toggle" data-feature="relief" data-toggle-field="available_relief" onclick="toggleAvailability('available_relief')">
               <span class="needs-card-check">✓</span>
               <span class="needs-card-emoji">🚨</span>
               <span class="needs-card-title">متاح لشيفتات البدل</span>
@@ -7154,7 +7156,7 @@ html[dir="ltr"] #chatSendBtn{transform:none}
               <span class="needs-card-title">اعرض صيدلية للبيع/الإيجار</span>
               <span class="needs-card-desc">اكتب التفاصيل والسعر والمساحة وتواصل يوصل مباشرة.</span>
             </button>
-            <button class="needs-card" onclick="go('relief');setTimeout(openReliefForm,250)">
+            <button class="needs-card" data-feature="relief" onclick="go('relief');setTimeout(openReliefForm,250)">
               <span class="needs-card-emoji">🚨</span>
               <span class="needs-card-title">اطلب صيدلي بديل</span>
               <span class="needs-card-desc">حد غاب؟ الصيادلة المتاحين في محافظتك يوصلهم إشعار فورًا.</span>
@@ -9022,8 +9024,11 @@ function fillGovSelects(){
 // Medicine swaps are paused (hidden) for the Google Play review. To bring them back:
 // set SWAPS_ENABLED = true and delete the [data-feature="swaps"] CSS rule.
 const SWAPS_ENABLED = false;
+// Relief shifts (شيفت بديل) are paused (hidden). To bring them back: set RELIEF_ENABLED = true and delete the [data-feature="relief"] CSS rule.
+const RELIEF_ENABLED = false;
 function go(view, param){
   if (!SWAPS_ENABLED && ['medicine-swaps','medicine-swap','post-medicine-swap'].includes(view)) view = 'home';
+  if (!RELIEF_ENABLED && view === 'relief') view = 'home';
   if (view === 'forgot-password') setTimeout(fpRestore, 0);
   // Unified registration: any old link to register-pharmacy goes to the single register form
   if (view === 'register-pharmacy') view = 'register-pharmacist';
@@ -9253,7 +9258,7 @@ async function loadHomeHub(){
     // Rail: verified & recent first, max 12
     if ($('hubPharm')) $('hubPharm').innerHTML = list.slice(0, 12).map(hubPharmCard).join('') ||
       '<div class="hub-post-cta" style="cursor:default"><span><b>لسه مفيش صيادلة متاحين</b><small>أول ما حد يسجّل هيظهر هنا</small></span></div>';
-    loadHubRelief();
+    if (RELIEF_ENABLED) loadHubRelief();
     const jobs = (jb.data || []).slice(0, 3);
     if ($('hubJobs')) $('hubJobs').innerHTML = jobs.map(hubJobRow).join('') + (jobs.length < 3 ? HUB_POST_CTA : '');
     try {
