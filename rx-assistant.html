@@ -240,7 +240,7 @@ function hideUpsell(){ const u = $('upsell'); if (u) u.classList.add('hidden'); 
 
 // ===== Share a prescription reading as one picture (photo + reading + CareerK) to WhatsApp / Telegram groups =====
 const RX_SHARE_URL = 'https://careerk.net/rx-assistant.html?ref=rxshare';
-const RX_SHARE_TEXT = '🤖 الروشتة دي اتقرت في دقيقة بالمساعد الطبي AI على كريرك.\nصوّر أي روشتة مش مقروءة وهيقرالك سطر سطر. جرّبه 👇';
+const RX_SHARE_TEXT = '';
 function questionFor(m){
   const i = allMsgs.findIndex((x) => x.id === m.id);
   const before = i < 0 ? allMsgs : allMsgs.slice(0, i);
@@ -280,7 +280,7 @@ function composeReading(){
   const body = String(m.body || '').replace(/\*\*(.+?)\*\*/g, '$1');
   const lines = wrapLines(mc, body, inner - 48);
   const ph = photos.map((im) => Math.min(Math.round(im.height * inner / im.width), 1100));
-  const H = 150 + ph.reduce((a, b) => a + b + 24, 0) + 70 + lines.length * 54 + 40 + 150;
+  const H = 150 + ph.reduce((a, b) => a + b + 24, 0) + 70 + lines.length * 54 + 40 + 90;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'right';
   x.fillStyle = '#F4EFE6'; x.fillRect(0, 0, W, H);
@@ -302,10 +302,10 @@ function composeReading(){
   x.fillStyle = '#1e1a24'; x.font = '700 34px Tajawal, sans-serif';
   lines.forEach((l, i) => x.fillText(l, W - P - 24, y + 100 + i * 54));
   y += cardH + 30;
-  // footer
-  x.fillStyle = '#0D3B3B'; x.fillRect(0, H - 130, W, 130);
-  x.fillStyle = '#fff'; x.font = '800 32px Tajawal, sans-serif'; x.fillText('اتقرت في دقيقة بالمساعد الطبي AI على كريرك', W - P, H - 74);
-  x.fillStyle = '#FFB46B'; x.font = '900 32px Tajawal, sans-serif'; x.textAlign = 'left'; x.fillText('careerk.net', P, H - 74);
+  // footer: small and quiet
+  x.fillStyle = 'rgba(13,59,59,.12)'; x.fillRect(P, H - 74, inner, 2);
+  x.fillStyle = '#5b6b6b'; x.font = '600 24px Tajawal, sans-serif'; x.fillText('🤖 المساعد الطبي AI · كريرك', W - P, H - 30);
+  x.fillStyle = '#0D3B3B'; x.font = '700 24px Tajawal, sans-serif'; x.textAlign = 'left'; x.fillText('careerk.net', P, H - 30);
   return c;
 }
 function openShareModal(){
@@ -326,7 +326,7 @@ function drawPreview(){
 function canvasFile(){ return new Promise((res) => shareState.canvas.toBlob((b) => res(new File([b], 'careerk-rx-reading.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9)); }
 async function doShare(){
   const f = await canvasFile();
-  const text = RX_SHARE_TEXT + '\n' + RX_SHARE_URL;
+  const text = RX_SHARE_URL;
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })){
     try { await navigator.share({ files: [f], text }); $('rxShare').classList.add('hidden'); return; }
     catch(e){ if (e && e.name === 'AbortError') return; }
@@ -336,7 +336,7 @@ async function doShare(){
   const enc = encodeURIComponent;
   const box = document.querySelector('#rxShare .rxs-card');
   let fb = $('rxsFallback'); if (!fb){ fb = document.createElement('div'); fb.id = 'rxsFallback'; fb.className = 'rxs-fb'; box.appendChild(fb); }
-  fb.innerHTML = '<div>الصورة اتحفظت ✓ ابعتها في الجروب، ومعاها الكلام ده:</div><div class="rxs-acts"><a class="act" data-ch="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + enc(text) + '">💬 واتساب</a><a class="act" data-ch="tg" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + enc(RX_SHARE_URL) + '&text=' + enc(RX_SHARE_TEXT) + '">✈️ تليجرام</a></div>';
+  fb.innerHTML = '<div>الصورة اتحفظت ✓ ابعتها في الجروب، ومعاها اللينك:</div><div class="rxs-acts"><a class="act" data-ch="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + enc(text) + '">💬 واتساب</a><a class="act" data-ch="tg" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + enc(RX_SHARE_URL) + '">✈️ تليجرام</a></div>';
 }
 async function saveImg(f){
   f = f || await canvasFile();
