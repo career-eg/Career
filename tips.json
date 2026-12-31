@@ -630,5 +630,61 @@
   "body": "NHS بتقول أقراص الميبيفرين (زي Colofac) تتاخد عادة 3 مرات في اليوم، والكبسولات مرتين، والأفضل قبل الأكل بحوالي 20 دقيقة. مناسب للكبار والأطفال من 10 سنين. لو الأعراض ما اتحسنتش أو اتغيرت يراجع الطبيب.",
   "source": "NHS — Mebeverine",
   "url": "https://www.nhs.uk/medicines/mebeverine/"
+ },
+ {
+  "date": "2027-01-30",
+  "category": "news",
+  "title": "🚨 هيئة الدواء: عبوات مغشوشة من مطهّر BEDAYADINE",
+  "body": "هيئة الدواء المصرية حذّرت من عبوات مجهولة المصدر من محلول BEDAYADINE Surgical Antiseptic (بوفيدون أيودين 10%، 60 و120 مل). التحذير بيشمل كل التشغيلات لحد تاريخ المنشور. اشتري من موزّع معتمد بس، وأي عبوة تشك فيها بلّغ على 15301.",
+  "source": "هيئة الدواء المصرية — غش تجاري (عبر اليوم السابع)",
+  "url": "https://www.youm7.com/story/2026/12/17/4-%D9%85%D8%B3%D8%AA%D8%AD%D8%B6%D8%B1%D8%A7%D8%AA-%D8%AF%D9%88%D8%A7%D8%A6%D9%8A%D8%A9-%D9%85%D9%86%D8%B9%D8%AA%D9%87%D8%A7-%D9%87%D9%8A%D8%A6%D8%A9-%D8%A7%D9%84%D8%AF%D9%88%D8%A7%D8%A1-%D9%81%D9%8A-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-%D9%88%D8%AF%D9%8A%D8%B3%D9%85%D8%A8%D8%B1-2026/7658679"
+ },
+ {
+  "date": "2027-01-31",
+  "category": "dosing",
+  "title": "⏳ الميتوكلوبراميد: 5 أيام بالكتير",
+  "body": "MHRA بتقول الميتوكلوبراميد للاستخدام القصير بس، لحد 5 أيام. للكبار الجرعة المعتادة 10 مجم لحد 3 مرات في اليوم، وأقصى حاجة 30 مجم في 24 ساعة. ممنوع تحت سنة، وخطر الحركات اللاإرادية أعلى في الأطفال. لو المريض محتاجه مدة أطول يراجع الطبيب.",
+  "source": "MHRA — Metoclopramide",
+  "url": "https://www.gov.uk/drug-safety-update/metoclopramide-risk-of-neurological-adverse-effects"
+ },
+ {
+  "date": "2027-02-01",
+  "category": "safety",
+  "title": "🫀 الديكلوفيناك ومريض القلب: لأ",
+  "body": "MHRA بتقول الديكلوفيناك بالفم أو الحقن ممنوع لمريض قصور الشريان التاجي، أو اللي عنده جلطة مخ أو ضعف عضلة قلب أو مشاكل في شرايين الرجل. ولو عنده ضغط أو سكر أو كوليسترول أو بيدخن، يبقى بحذر وبأقل جرعة لأقصر مدة. الجل والكريم مش داخلين في التحذير ده.",
+  "source": "MHRA — Diclofenac",
+  "url": "https://www.gov.uk/drug-safety-update/diclofenac-new-contraindications-and-warnings"
+ },
+ {
+  "date": "2027-02-02",
+  "category": "counselling",
+  "title": "🔥 الكريمات المرطّبة والهدوم: خطر حريق",
+  "body": "MHRA بتقول بقايا الكريمات المرطّبة على الهدوم والملايات بتخلّي القماش يولّع بسرعة، حتى لو الكريم من غير بارافين. نبّه المريض (خصوصًا كبار السن) ما يدخنش وما يقربش من نار مكشوفة. والغسيل على حرارة عالية بيقلل البقايا بس مش بيشيلها كلها.",
+  "source": "MHRA — Emollients and burns",
+  "url": "https://www.gov.uk/drug-safety-update/emollients-new-information-about-risk-of-severe-and-fatal-burns-with-paraffin-containing-and-paraffin-free-emollients"
+ },
+ {
+  "date": "2027-02-03",
+  "category": "safety",
+  "title": "🧠 FDA: الليفودوبا/كاربيدوبا ونقص فيتامين B6",
+  "body": "FDA طلبت تحذير على كل أدوية كاربيدوبا/ليفودوبا إنها ممكن تعمل نقص فيتامين B6 وتشنجات بسببه. علامات النقص: تنميل أو وخز في الأطراف، تشقق الشفايف أو التهاب اللسان، لخبطة أو اكتئاب. لو مريض باركنسون اشتكى من حاجة زي دي يراجع الطبيب، وفيتامين B6 يتاخد بس بمشورة الطبيب.",
+  "source": "FDA — Drug Safety Communication",
+  "url": "https://www.fda.gov/drugs/drug-safety-communications/fda-requiring-warning-about-vitamin-b6-deficiency-and-associated-seizures-drug-products-containing"
+ },
+ {
+  "date": "2027-02-04",
+  "category": "counselling",
+  "title": "🧴 كريم الكورتيزون: مش كل يوم لشهور من غير متابعة",
+  "body": "MHRA بتقول الاستخدام اليومي الطويل للكورتيزون الموضعي المتوسط أو القوي ممكن يعمل تفاعلات انسحاب بعد الوقف: احمرار وحرقان أسوأ من المشكلة الأصلية. اشرح الكمية والمدة، وما يحطوش على مكان جديد في الجسم من غير ما يسأل الطبيب. ولو الجلد ساء بعد الوقف بأسبوعين يراجع الطبيب قبل ما يرجع يحطه.",
+  "source": "MHRA — Topical corticosteroids",
+  "url": "https://www.gov.uk/drug-safety-update/topical-corticosteroids-information-on-the-risk-of-topical-steroid-withdrawal-reactions."
+ },
+ {
+  "date": "2027-02-05",
+  "category": "storage",
+  "title": "🗑️ الأدوية المنتهية: إزاي يتخلص منها صح",
+  "body": "FDA بتقول أحسن طريقة هي إرجاع الأدوية لنقطة تجميع لو موجودة. لو مش موجودة: يطلّع الدوا من العلبة ويخلطه بحاجة مقرفة زي تفل القهوة أو تراب، ويقفله في كيس أو علبة ويرميه في الزبالة. ويشطب بياناته الشخصية من العلبة، وما يرميش الدوا في الحمام إلا لو مكتوب كده.",
+  "source": "FDA — Disposal of unused medicines",
+  "url": "https://www.fda.gov/consumers/consumer-updates/where-and-how-dispose-unused-medicines"
  }
 ]
